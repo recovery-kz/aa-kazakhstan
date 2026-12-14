@@ -2471,12 +2471,8 @@ function closeFirstTimeInfo(fromHistory = false) {
                     <div class="test-result-score">${escapeHtml(t.selfTestScore(yes, total))}</div>
                     <p>${escapeHtml(likely ? t.selfTestLikely : t.selfTestUnlikely)}</p>
                 </div>
-                <div class="newcomer-buttons">
-                    <a class="feature-primary newcomer-btn" href="tel:+77072080553" data-sos="ru">📞 ${escapeHtml(t.newcomerCall)} · RU</a>
-                    <a class="feature-primary newcomer-btn" href="tel:+77074337408" data-sos="kz">📞 ${escapeHtml(t.newcomerCall)} · KZ</a>
-                    <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="today">${escapeHtml(t.newcomerFindToday)}</button>
-                    <button type="button" class="feature-secondary newcomer-btn" data-test="restart">${escapeHtml(t.selfTestRestart)}</button>
-                </div>`;
+                <button type="button" class="pin-link test-restart" data-test="restart">↻ ${escapeHtml(t.selfTestRestart)}</button>`;
+            // Звонок и поиск собрания — один раз, в блоке «Что сделать сейчас» сразу под тестом.
             return;
         }
         const answer = selfTest.answers[selfTest.step];
