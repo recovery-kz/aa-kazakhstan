@@ -23,7 +23,7 @@ await page.waitForTimeout(1500);await dismiss();
 await page.locator('#open-newcomer').click();
 assert(await page.locator('#newcomer-modal').isVisible());
 assert((await page.locator('#newcomer-body').innerText()).includes('Открытые и закрытые'));
-assert.equal(await page.locator('#self-test').count(),0,'self-test hidden while AA_SELF_TEST is empty');
+assert.equal(await page.locator('#self-test').count(),1,'self-test shown');
 await page.locator('[data-newcomer-go="today"]').click();
 assert(await page.locator('#tab-groups').isVisible());
 assert.equal(await page.locator('#todayFilter').getAttribute('aria-pressed'),'true');
