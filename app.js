@@ -313,6 +313,7 @@
             const dateKey = item.dateKey || key.slice('reflection:'.length);
             const date = new Date(`${dateKey}T12:00:00`);
             const reflection = currentReflectionsData?.[dateKey.slice(5)];
+            if (!reflection && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) requestReflectionMonth(dateKey.slice(5, 7));
             return { title: d.notifReflectionNew, text: reflection && !Number.isNaN(date.getTime()) ? getReflectionLine(date, {...reflection, title: localizedField(reflection, 'title')}) : d.motLab };
         }
         if (item.type === 'news') {
@@ -334,6 +335,19 @@
             return {title: d.notifFavoriteNew, text: group ? [group.n, time, group.online ? featureText().formatOnline : localizedGroupAddress(group)].filter(Boolean).join(' · ') : time};
         }
         return {title: item.title || d.notificationCenter, text: item.text || ''};
+    }
+
+    // Уведомление может ссылаться на размышление другого месяца (например, вчерашнее 30-е число
+    // 1-го числа). Тогда подгружаем этот месяц и перерисовываем список.
+    const requestedReflectionMonths = new Set();
+    function requestReflectionMonth(month) {
+        if (requestedReflectionMonths.has(month)) return;
+        requestedReflectionMonths.add(month);
+        fetch(`reflections/${month}.json`).then(response => response.ok ? response.json() : null).then(data => {
+            if (!data) return;
+            currentReflectionsData = { ...data, ...(currentReflectionsData || {}) };
+            renderNotificationCenter();
+        }).catch(() => requestedReflectionMonths.delete(month));
     }
 
     function renderNotificationCenter() {
@@ -593,7 +607,7 @@
 
         if (!titleEl || !quoteEl || !sourceEl || !fullTextEl || !reflections) return false;
 
-        currentReflectionsData = reflections;
+        currentReflectionsData = { ...(currentReflectionsData || {}), ...reflections };
 
         const today = new Date();
         const key = `${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

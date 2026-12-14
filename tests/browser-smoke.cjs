@@ -6,8 +6,12 @@ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH
 let page;
 const openCalendar=async()=>{const more=page.locator('.group-more').first();if(!(await more.evaluate(e=>e.open)))await more.locator('summary').click();await page.locator('[data-group-action="calendar"]').first().click();};
 try {
-const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:process.env.TEST_TZ||'America/New_York',acceptDownloads:true});
+const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},timezoneId:process.env.TEST_TZ||'America/New_York',acceptDownloads:true});
 await context.route(/gc\.zgo\.at|goatcounter\.com/,route=>route.abort());
+// Тест «заморожен» на 30.09.2026 (см. clock ниже), поэтому и список групп берём замороженный:
+// так добавление новой группы в groups.json не ломает проверки счётчиков и фильтров.
+const fixtureGroups=require('node:path').join(__dirname,'fixtures','groups-2026-10-01.json');
+await context.route(/\/groups\.json(\?|$)/,route=>route.fulfill({path:fixtureGroups,contentType:'application/json'}));
 page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>localStorage.setItem('aa_coachmarks_v2',JSON.stringify({swipe:true,favorite:true})));
@@ -21,7 +25,7 @@ if(await page.locator('#install-close').isVisible())await page.locator('#install
 // for the general smoke flow; the onboarding itself is exercised later via Settings.
 if(await page.locator('#city-onboarding').isVisible())await page.locator('#city-onboarding-all').click();
 await page.locator('#btn-g').click();
-assert.equal(await page.locator('.group-card').count(),JSON.parse(await fs.readFile(require('node:path').join(__dirname,'..','groups.json'),'utf8')).length);
+assert.equal(await page.locator('.group-card').count(),JSON.parse(await fs.readFile(fixtureGroups,'utf8')).length);
 await page.locator('#group-filter-online').click();
 const onlineNames=await page.locator('.group-name').allTextContents();
 assert.equal(await page.locator('.group-card').count(),5);
