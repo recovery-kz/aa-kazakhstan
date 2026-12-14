@@ -73,11 +73,16 @@
                 <a href="tel:+77074337408" class="sos-opt-link" data-sos="kz"><span aria-hidden="true">📞</span><span id="sos-kz-text">ҚАЗАҚ ТІЛІ</span></a>
             </div>
         </section>
+        <div class="newcomer-actions">
+            <button type="button" class="newcomer-tile" id="open-newcomer"><span class="newcomer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.2-9.1C1.3 8.6 3.3 5 6.8 5c2.1 0 3.6 1.2 5.2 3 1.6-1.8 3.1-3 5.2-3 3.5 0 5.5 3.6 4 6.9C19 16.6 12 21 12 21Z"/></svg></span><span id="newcomer-tile-text">Я здесь впервые</span></button>
+            <button type="button" class="newcomer-tile" id="open-relatives"><span class="newcomer-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M2.5 20c.6-3.6 2.8-6 5.5-6s4.9 2.4 5.5 6"/><path d="M13.8 15.2c.9-.8 2-1.2 3.2-1.2 2.3 0 4 1.9 4.5 5"/></svg></span><span id="relatives-tile-text">Я родственник или друг</span></button>
+        </div>
         <div class="today-actions" id="today-actions">
             <button class="today-action" type="button" data-today-action="today"><span class="today-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span><span id="quick-today-text">Найти собрание сегодня</span></button>
             <button class="today-action" type="button" data-today-action="favorites"><span class="today-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg></span><span id="quick-favorites-text">Мои группы</span></button>
         </div>
         <div id="nearest-favorite-card" class="card nearest-card" aria-live="polite"></div>
+        <div class="card anniversary-card" id="anniversary-card" hidden></div>
         <div class="card motivation-card">
             <button
                 class="mot-toggle"
@@ -96,6 +101,7 @@
             </div>
         </div>
 <div class="card counter-card">
+            <button type="button" class="counter-lock" id="counter-lock" hidden><span class="counter-lock-icon" aria-hidden="true">🔒</span><span class="counter-lock-title" id="counter-lock-title">Срок трезвости скрыт</span><span class="counter-lock-tap" id="counter-lock-tap">Нажмите, чтобы открыть</span></button>
             <div class="counter-empty" id="counter-empty" hidden>
                 <div class="counter-empty-title" id="counter-empty-title">Счётчик трезвости</div>
                 <div class="counter-empty-text" id="counter-empty-text">Укажите дату трезвости, и здесь появится ваш срок. Дата хранится только на этом телефоне.</div>
@@ -220,6 +226,20 @@
             <div class="acc-content" id="acc-prayer"><div class="prayer-text" id="prayer-content">Загрузка...</div></div>
             <button class="acc-btn" type="button" data-acc-target="acc-notes" id="btn-nt-head"><span class="acc-btn-left"><span class="acc-btn-title" id="notes-head-text">ЗАМЕТКИ ПО ДНЮ</span><span id="save-status" class="save-indicator">✓ Сохранено</span></span></button>
             <div class="acc-content" id="acc-notes"><textarea class="notes-area" id="user-notes"></textarea></div>
+            <button class="acc-btn" type="button" data-acc-target="acc-journal" id="btn-journal-head"><span class="acc-btn-left"><span class="acc-btn-title" id="journal-head-text">ВЕЧЕРНИЙ ИТОГ ДНЯ</span></span></button>
+            <div class="acc-content" id="acc-journal">
+                <p class="journal-intro" id="journal-intro"></p>
+                <div id="journal-form"></div>
+                <button type="button" class="feature-primary" id="journal-save">Сохранить запись</button>
+                <div class="journal-status" id="journal-status" role="status"></div>
+                <div class="journal-reminder">
+                    <div class="journal-subtitle" id="journal-reminder-title">Напоминать каждый вечер</div>
+                    <p class="journal-reminder-note" id="journal-reminder-note"></p>
+                    <div class="journal-reminder-row"><label for="journal-reminder-time" id="journal-reminder-time-label">Время</label><input type="time" id="journal-reminder-time" value="21:30"><button type="button" class="notification-small-btn" id="journal-reminder-add">В календарь</button></div>
+                </div>
+                <div class="journal-subtitle" id="journal-history-title">Прошлые записи</div>
+                <div id="journal-history"></div>
+            </div>
             <button class="acc-btn" type="button" data-acc-target="acc-settings" id="btn-settings-head"><span class="acc-btn-left"><span class="acc-btn-title" id="settings-head-text">НАСТРОЙКИ</span></span></button>
             <div class="acc-content" id="acc-settings">
                 <div style="padding:2px 0 10px;">
@@ -238,6 +258,11 @@
                     <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="notif-favorites-title">Избранные группы</span><span class="notification-setting-note" id="notif-favorites-note">Напоминать перед началом собрания, пока приложение открыто</span></span><input class="notification-switch" id="notif-favorites" type="checkbox"></label>
                     <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="notif-browser-title">Системное окно при открытом приложении</span><span class="notification-setting-note" id="notif-browser-note">Не работает после полного закрытия приложения</span></span><input class="notification-switch" id="notif-browser" type="checkbox"></label>
                     <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="notif-before-title">Напоминать заранее</span></span><select class="notification-select" id="notif-before"><option value="15">15 мин</option><option value="30">30 мин</option><option value="60">1 час</option><option value="120">2 часа</option></select></label>
+                </div>
+                <div class="privacy-setting" id="privacy-setting">
+                    <div class="text-size-title" id="privacy-title">Защита личных данных</div>
+                    <p class="privacy-note" id="privacy-note"></p>
+                    <div class="privacy-actions" id="privacy-actions"></div>
                 </div>
                 <div class="text-size-setting">
                     <div class="text-size-title" id="text-size-title">Размер текста</div>
@@ -295,11 +320,14 @@
 
     <div id="tab-groups" class="content-section">
         <div class="group-quick-filters" id="group-quick-filters">
+            <button type="button" class="group-quick-filter" data-group-mode="nearby" id="group-filter-nearby">Рядом</button>
             <button type="button" class="group-quick-filter" data-group-mode="mycity" id="group-filter-mycity">Мой город</button>
             <button type="button" class="group-quick-filter" data-group-mode="today" id="todayFilter">Сегодня</button>
             <button type="button" class="group-quick-filter" data-group-mode="favorites" id="group-filter-favorites">Избранные</button>
             <button type="button" class="group-quick-filter" data-group-mode="online" id="group-filter-online">Онлайн</button>
             <button type="button" class="group-quick-filter" data-group-mode="remote" id="group-filter-remote">Очно + Zoom</button>
+            <button type="button" class="group-quick-filter" data-group-mode="women" id="group-filter-women">Женские</button>
+            <button type="button" class="group-quick-filter" data-group-mode="kazakh" id="group-filter-kazakh">Қазақша</button>
         </div>
         <p class="schedule-timezone" id="schedule-timezone">Время собраний: Казахстан (UTC+5)</p>
         <div class="group-search-wrap">
@@ -339,6 +367,38 @@
     </div>
 </div>
 
+<div class="feature-modal" id="newcomer-modal" aria-hidden="true">
+    <div class="feature-sheet newcomer-sheet" role="dialog" aria-modal="true" aria-labelledby="newcomer-title">
+        <button class="feature-close" id="newcomer-close" type="button" aria-label="Закрыть">×</button>
+        <div class="feature-kicker" id="newcomer-kicker"></div>
+        <h2 class="feature-title" id="newcomer-title"></h2>
+        <div id="newcomer-body"></div>
+    </div>
+</div>
+<div class="feature-modal" id="relatives-modal" aria-hidden="true">
+    <div class="feature-sheet newcomer-sheet" role="dialog" aria-modal="true" aria-labelledby="relatives-title">
+        <button class="feature-close" id="relatives-close" type="button" aria-label="Закрыть">×</button>
+        <div class="feature-kicker" id="relatives-kicker"></div>
+        <h2 class="feature-title" id="relatives-title"></h2>
+        <div id="relatives-body"></div>
+    </div>
+</div>
+<div class="feature-modal" id="pin-modal" aria-hidden="true">
+    <div class="feature-sheet pin-sheet" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+        <button class="feature-close" id="pin-close" type="button" aria-label="Закрыть">×</button>
+        <h2 class="feature-title" id="pin-title"></h2>
+        <div class="pin-dots" id="pin-dots" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="pin-error" id="pin-error" role="alert"></div>
+        <div class="pin-pad" id="pin-pad"></div>
+        <div class="pin-links"><button type="button" class="pin-link" id="pin-bio"></button><button type="button" class="pin-link" id="pin-forgot"></button></div>
+        <div class="pin-reset" id="pin-reset" hidden>
+            <div class="pin-reset-title" id="pin-reset-title"></div>
+            <p class="feature-note" id="pin-reset-text"></p>
+            <button type="button" class="pin-reset-confirm" id="pin-reset-confirm"></button>
+            <button type="button" class="feature-secondary" id="pin-reset-cancel"></button>
+        </div>
+    </div>
+</div>
 <div class="feature-modal" id="calendar-modal" aria-hidden="true">
     <div class="feature-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
         <button class="feature-close" id="calendar-close" type="button" aria-label="Закрыть">×</button>
@@ -428,7 +488,8 @@
 <script src="i18n.js?v=3.0-20261127-news-actions"></script>
 <script src="principles.js?v=1.1.0"></script>
 <script src="schedule.js?v=3.0" defer></script>
-<script src="app.js?v=3.0-20261214" defer></script>
+<script src="features-text.js?v=3.1"></script>
+<script src="app.js?v=3.1-20261214" defer></script>
 <script>
     (() => {
         const splash = document.getElementById('app-splash');
