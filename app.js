@@ -6,6 +6,8 @@
     const schedule = window.AA_SCHEDULE;
     const englishProfile = window.AA_PROFILE_EN;
 
+    // Первый запуск на этом устройстве: определяем до того, как приложение сохранит свои настройки.
+    const IS_FIRST_LAUNCH = !localStorage.getItem('aa_first_run_done_v1');
     let curLang = localStorage.getItem('aa_lang') || 'ru';
     if (!i18n[curLang]) curLang = 'ru';
     let onlyToday = false;
@@ -14,6 +16,11 @@
     let saveTimeout = null;
 
     const TAB_ORDER = ['counter', 'news', 'lit', 'groups', 'profile'];
+    const HOME_TEXT = {
+        ru: { sosNote: 'Выберите язык и позвоните', counterTitle: 'Счётчик трезвости', counterText: 'Укажите дату трезвости, и здесь появится ваш срок. Дата хранится только на этом телефоне.', dateLabel: 'Дата трезвости' },
+        kz: { sosNote: 'Тілді таңдап, қоңырау шалыңыз', counterTitle: 'Айықтық есептегіші', counterText: 'Айықтық күніңізді көрсетіңіз, сонда мұнда мерзіміңіз шығады. Күн тек осы телефонда сақталады.', dateLabel: 'Айықтық күні' },
+        en: { sosNote: 'Choose a language and call', counterTitle: 'Sobriety counter', counterText: 'Set your sobriety date and your time will appear here. The date is stored only on this phone.', dateLabel: 'Sobriety date' }
+    };
     const SWIPE_MIN_DISTANCE = 60;
     const SWIPE_MAX_VERTICAL_DRIFT = 80;
     let touchStartX = 0;
@@ -21,7 +28,10 @@
     let touchStartTime = 0;
     let swipeBlocked = false;
 
-    const REFLECTIONS_STORAGE_KEY = 'aa_daily_reflections_full_cache_v1';
+    // Размышления грузятся помесячно (reflections/MM.json, ~120 КБ) вместо всего года (1,4 МБ).
+    const REFLECTIONS_STORAGE_KEY = 'aa_daily_reflections_month_cache_v2';
+    try { localStorage.removeItem('aa_daily_reflections_full_cache_v1'); } catch (error) {}
+    function currentReflectionMonth() { return String(new Date().getMonth() + 1).padStart(2, '0'); }
     const NEWS_STORAGE_KEY = 'aa_news_cache_v1';
     const FAVORITES_STORAGE_KEY = 'aa_group_favorites_v1';
     const NOTIFICATIONS_STORAGE_KEY = 'aa_internal_notifications_v1';
@@ -481,18 +491,35 @@
     function escapeHtml(value) { return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
     function plural(n, t) { if (curLang === 'en') return t[n === 1 ? 0 : 2]; return t[(n%10===1 && n%100!==11)?0:n%10>=2 && n%10<=4 && (n%100<10||n%100>=20)?1:2]; }
 
-    function trackEvent(action, label, params = {}) {
-        if (typeof window.gtag !== 'function') return;
-        window.gtag('event', action, Object.assign({
-            event_category: 'engagement',
-            event_label: label
-        }, params));
+    // Анонимная статистика через GoatCounter. В статистику уходит только название
+    // действия и метка (например «call/sos_ru»). Номера телефонов, даты трезвости,
+    // заметки и другие личные данные никогда не отправляются.
+    const pendingAnalyticsEvents = [];
+    function flushAnalyticsEvents() {
+        const counter = window.goatcounter;
+        if (!counter || typeof counter.count !== 'function') return false;
+        while (pendingAnalyticsEvents.length) {
+            try { counter.count(pendingAnalyticsEvents.shift()); } catch (error) {}
+        }
+        return true;
+    }
+    function trackEvent(action, label) {
+        const safe = value => String(value || '').trim().toLowerCase()
+            .replace(/[^\p{L}\p{N}_-]+/gu, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+        const path = ['event', safe(action), safe(label)].filter(Boolean).join('/');
+        pendingAnalyticsEvents.push({ path, title: `${action}${label ? ` · ${label}` : ''}`, event: true });
+        if (pendingAnalyticsEvents.length > 50) pendingAnalyticsEvents.shift();
+        if (!flushAnalyticsEvents()) {
+            let attempts = 0;
+            const timer = setInterval(() => { attempts += 1; if (flushAnalyticsEvents() || attempts > 20) clearInterval(timer); }, 1000);
+        }
     }
 
     function getCachedReflections() {
         try {
             const raw = localStorage.getItem(REFLECTIONS_STORAGE_KEY);
-            return raw ? JSON.parse(raw) : null;
+            const cached = raw ? JSON.parse(raw) : null;
+            return cached && cached.month === currentReflectionMonth() ? cached.items : null;
         } catch (error) {
             console.error('Ошибка чтения кэша размышлений:', error);
             return null;
@@ -501,7 +528,7 @@
 
     function saveCachedReflections(reflections) {
         try {
-            localStorage.setItem(REFLECTIONS_STORAGE_KEY, JSON.stringify(reflections));
+            localStorage.setItem(REFLECTIONS_STORAGE_KEY, JSON.stringify({ month: currentReflectionMonth(), items: reflections }));
         } catch (error) {
             console.error('Ошибка сохранения кэша размышлений:', error);
         }
@@ -846,13 +873,6 @@
         const nearest=document.getElementById('nearest-favorite-card'); if(nearest) nearest.hidden=true;
     }
 
-    function toggleSos() {
-        const box = document.getElementById('sos-box');
-        const isOpening = !box.classList.contains('open');
-        box.classList.toggle('open');
-        trackEvent(isOpening ? 'sos_open' : 'sos_close', 'main_button');
-    }
-
     function toggleTheme() {
         const isDark = document.body.classList.toggle('dark-mode');
         localStorage.setItem('aa_theme', isDark ? 'dark' : 'light');
@@ -987,8 +1007,16 @@
             || '';
     }
 
+    function setCounterEmpty(isEmpty) {
+        const card = document.querySelector('.counter-card');
+        if (card) card.classList.toggle('is-empty', isEmpty);
+        const empty = document.getElementById('counter-empty');
+        if (empty) empty.hidden = !isEmpty;
+    }
+
     function updateDate(v) {
-        if (!v) return;
+        if (!v) { setCounterEmpty(true); return; }
+        setCounterEmpty(false);
         const localToday=new Date();
         const maxDate=`${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,'0')}-${String(localToday.getDate()).padStart(2,'0')}`;
         document.getElementById('date-input').max=maxDate;
@@ -1029,7 +1057,6 @@
 
         document.getElementById('total-days-display').innerText = `${i18n[curLang].total} ${tD} ${plural(tD, i18n[curLang].units[2])}`;
         updateMedalProgress(tD, v);
-        trackEvent('sobriety_date_set', 'counter', { value: tD });
     }
 
     function setLang(lang) {
@@ -1051,6 +1078,11 @@
         document.getElementById('btn-sos-main').innerText = d.sosMain;
         document.getElementById('sos-ru-text').innerText = d.sosRu;
         document.getElementById('sos-kz-text').innerText = d.sosKz;
+        const homeText = HOME_TEXT[lang] || HOME_TEXT.ru;
+        document.getElementById('sos-main-note').innerText = homeText.sosNote;
+        document.getElementById('counter-empty-title').innerText = homeText.counterTitle;
+        document.getElementById('counter-empty-text').innerText = homeText.counterText;
+        document.getElementById('date-input-label').innerText = homeText.dateLabel;
         document.getElementById('n-prof').innerText = d.nProf;
         document.getElementById('trust-head-text').innerText = d.trustHead;
         document.getElementById('prayer-head-text').innerText = d.prayerHead;
@@ -1246,7 +1278,11 @@
         return g && Array.isArray(g.p) && g.p.length ? g.p[0] : '';
     }
 
-    function buildGroupActions(g) {
+    const GROUP_MORE_TEXT = { ru: 'Подробнее: телефоны, календарь', kz: 'Толығырақ: телефондар, күнтізбе', en: 'More: phones, calendar' };
+
+    // part='main' — главные кнопки карточки (позвонить, маршрут, онлайн),
+    // part='more' — второстепенные (календарь, поделиться) внутри «Подробнее».
+    function buildGroupActions(g, part = 'all') {
         const d = i18n[curLang];
         const phone = getPrimaryPhone(g);
         const map = (!g.online && g.a) ? build2GISLink(g) : '';
@@ -1255,6 +1291,8 @@
         if (phone) actions.push(`<a href="tel:${cleanPhone(phone)}" class="group-action primary" data-track="group_phone" data-phone="${escapeHtml(phone)}">${d.callAction}</a>`);
         if (map) actions.push(`<a href="${map}" target="_blank" rel="noopener noreferrer" class="group-action" data-track="map_open" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${d.route}</a>`);
         if (online) actions.push(`<a href="${escapeHtml(online)}" target="_blank" rel="noopener noreferrer" class="group-action${actions.length % 2 === 0 ? ' full' : ''}" data-online-action="true" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${g.chat ? d.openChat : d.openZoom}</a>`);
+        if (part === 'more') actions.length = 0;
+        if (part === 'main') return actions.join('');
         const groupId=escapeHtml(getGroupId(g));
         actions.push(`<button type="button" class="group-action calendar" data-group-action="calendar" data-group-id="${groupId}">${featureText().inCalendar}</button>`);
         actions.push(`<button type="button" class="group-action share" data-group-action="share" data-group-id="${groupId}">${featureText().share}</button>`);
@@ -1281,7 +1319,10 @@
 
         if (tab === 'news') loadNews();
         if (tab === 'lit') renderLit();
-        if (tab === 'groups') { renderGroups(); setTimeout(()=>showCoachmark('favorite'),500); }
+        // Подсказка привязана к своему разделу и не должна «переезжать» на другие вкладки.
+        const coachmark = document.getElementById('coachmark');
+        if (coachmark?.classList.contains('show') && !(tab === 'groups' && coachmark.dataset.kind === 'favorite')) coachmark.classList.remove('show');
+        if (tab === 'groups') { renderGroups(); setTimeout(()=>{ if (getActiveTab() === 'groups') showCoachmark('favorite'); },500); }
         window.scrollTo(0, 0);
         if (!fromHistory && tab !== previousTab) pushAppHistory();
     }
@@ -1679,10 +1720,16 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                     <div class="group-info">
                         ${renderAddress(g)}
                         <div class="info-row"><span class="info-row-icon">⏰</span><div><div class="muted">${i18n[curLang].scheduleLabel}</div><div>${escapeHtml(localizeSchedule(g.t || i18n[curLang].noSchedule))}</div></div></div>
-                        ${g.p && g.p.length ? renderPhones(g.p, g.pl) : ''}
-                        ${g.note ? `<div class="info-row"><span class="info-row-icon">ℹ️</span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
                     </div>
-                    <div class="group-actions">${buildGroupActions(g)}<a class="report-error" href="${buildReportLink(g)}" target="_blank" rel="noopener noreferrer" data-track="report_error" data-group="${escapeHtml(g.n)}">${i18n[curLang].reportError}</a></div>
+                    <div class="group-actions">${buildGroupActions(g, 'main')}</div>
+                    <details class="group-more">
+                        <summary>${GROUP_MORE_TEXT[curLang] || GROUP_MORE_TEXT.ru}</summary>
+                        <div class="group-info">
+                            ${g.p && g.p.length ? renderPhones(g.p, g.pl) : ''}
+                            ${g.note ? `<div class="info-row"><span class="info-row-icon">ℹ️</span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
+                        </div>
+                        <div class="group-actions">${buildGroupActions(g, 'more')}<a class="report-error" href="${buildReportLink(g)}" target="_blank" rel="noopener noreferrer" data-track="report_error" data-group="${escapeHtml(g.n)}">${i18n[curLang].reportError}</a></div>
+                    </details>
                 </div>`;
         }).join('');
     }
@@ -2031,7 +2078,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         }
 
         try {
-            const response = await fetch('daily_reflections_full.json', { cache: 'no-cache' });
+            const response = await fetch(`reflections/${currentReflectionMonth()}.json`, { cache: 'no-cache' });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             const reflections = await response.json();
@@ -2071,7 +2118,6 @@ function closeFirstTimeInfo(fromHistory = false) {
                 showAppStatus(i18n[curLang].newsCopyPhoneFailed);
             }
         });
-        document.getElementById('btn-sos-main').addEventListener('click', toggleSos);
         document.getElementById('mot-toggle').addEventListener('click', toggleMotivation);
         document.getElementById('structure-image-trigger')?.addEventListener('click', openStructureImage);
         document.getElementById('structure-image-close')?.addEventListener('click', closeStructureImage);
@@ -2138,7 +2184,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.querySelectorAll('.feature-modal').forEach(modal=>modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='whats-new-modal')localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');closeFeatureModal(modal.id);}}));
         document.getElementById('quick-action-grid').addEventListener('click',event=>{const action=event.target.closest('[data-quick-action]');if(!action)return;const group=getGroupById(activeQuickGroupId);if(!group)return;if(action.dataset.quickAction==='favorite')toggleFavorite(activeQuickGroupId);if(action.dataset.quickAction==='calendar'){closeFeatureModal('quick-action-modal');setTimeout(()=>openCalendar(group),0);return;}if(action.dataset.quickAction==='share')shareGroup(group);closeFeatureModal('quick-action-modal');});
         document.getElementById('calendar-modal').addEventListener('click',event=>{const option=event.target.closest('[data-calendar-mode]');if(option)downloadCalendar(getGroupById(activeCalendarGroupId),option.dataset.calendarMode==='weekly');});
-        document.getElementById('date-input').addEventListener('change', e => updateDate(e.target.value));
+        document.getElementById('date-input').addEventListener('change', e => { updateDate(e.target.value); if (e.target.value) trackEvent('sobriety_date_set', 'counter'); });
         document.getElementById('user-notes').addEventListener('input', e => saveNotes(e.target.value));
         document.querySelectorAll('.acc-btn').forEach(button => {
             button.addEventListener('click', () => {
@@ -2163,7 +2209,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             document.getElementById(`tr-p-${i}`).addEventListener('input', () => saveTrust(i));
             document.getElementById(`call-${i}`).addEventListener('click', () => {
                 const phone = document.getElementById(`tr-p-${i}`).value;
-                if (cleanPhone(phone)) trackEvent('call', `trusted_contact_${i + 1}`, { phone_number: cleanPhone(phone) });
+                if (cleanPhone(phone)) trackEvent('call', 'trusted_contact');
             });
         }
         document.getElementById('book-filters').addEventListener('click', e => {
@@ -2191,8 +2237,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.getElementById('tab-counter').addEventListener('click', e => {
             const sosLink = e.target.closest('.sos-opt-link');
             if (sosLink) {
-                const label = sosLink.querySelector('span') ? sosLink.querySelector('span').innerText.trim() : 'sos_call';
-                trackEvent('call', label === i18n[curLang].sosKz ? 'sos_kz' : 'sos_ru');
+                trackEvent('call', sosLink.dataset.sos === 'kz' ? 'sos_kz' : 'sos_ru');
                 return;
             }
 
@@ -2217,7 +2262,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             if (phoneLink) {
                 const card = phoneLink.closest('.group-card');
                 const groupName = card && card.querySelector('.group-name') ? card.querySelector('.group-name').innerText.trim() : 'group_phone';
-                trackEvent('call', groupName, { phone_number: cleanPhone(phoneLink.getAttribute('data-phone') || '') });
+                trackEvent('call', groupName);
                 return;
             }
 
@@ -2251,7 +2296,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             dataLoadFailed = true;
             showAppStatus(curLang === 'kz' ? 'Қолданба деректерін жүктеу мүмкін болмады' : curLang === 'en' ? 'Could not load app data' : 'Не удалось загрузить данные приложения', 4000);
         }
-        trackEvent('app_loaded', 'initial_load');
+        trackEvent('app_loaded', IS_FIRST_LAUNCH ? 'first_launch' : 'return_launch');
         document.querySelectorAll('[data-text-size]').forEach(button => {
         button.addEventListener('click', () => applyTextSize(button.dataset.textSize));
     });
@@ -2287,8 +2332,8 @@ function closeFirstTimeInfo(fromHistory = false) {
             restoringNavigation = false;
         });
         rebuildCityOptions();
-        const storedDate = getSavedSoberDate() || new Date().toISOString().split('T')[0];
-        document.getElementById('date-input').value = storedDate;
+        // Новому пользователю дату не подставляем: иначе счётчик молча «начинается» с сегодняшнего дня.
+        document.getElementById('date-input').value = getSavedSoberDate() || '';
         loadTrust();
         syncNotificationSettingsUI();
         updateCitySettingDisplay();
@@ -2313,7 +2358,7 @@ function closeFirstTimeInfo(fromHistory = false) {
                 text: releaseText,
                 tab: 'news',
                 createdAt: Date.now(),
-                read: false
+                read: IS_FIRST_LAUNCH
             });
             saveInternalNotifications(releaseItems);
             markNotificationSeen(releaseNotificationKey);
@@ -2328,7 +2373,12 @@ function closeFirstTimeInfo(fromHistory = false) {
             firstRunModal.setAttribute('aria-hidden', 'true');
         }
         document.body.classList.remove('first-run-open');
-        setTimeout(runInternalNotificationChecks, 1800);
+        if (IS_FIRST_LAUNCH) localStorage.setItem(WHATS_NEW_STORAGE_KEY, '1');
+        setTimeout(() => {
+            runInternalNotificationChecks();
+            // На первом запуске не встречаем человека пачкой «непрочитанных».
+            if (IS_FIRST_LAUNCH) markAllNotificationsRead();
+        }, 1800);
         notificationTimer = setInterval(runInternalNotificationChecks, 60000);
         setInterval(()=>{renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
         setTimeout(()=>{if(!showWhatsNew())showCoachmark('swipe');},900);

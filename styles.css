@@ -1200,7 +1200,11 @@ body.dark-mode .text-size-btn.active,
 body.dark-mode .first-run-option.active,
 body.dark-mode .first-run-btn.primary,
 body.dark-mode .info-modal-close,
-body.dark-mode .install-banner button {
+body.dark-mode .install-banner button,
+body.dark-mode .nearest-action.primary,
+body.dark-mode .feature-primary,
+body.dark-mode .quick-action-grid .feature-secondary.primary,
+body.dark-mode .coachmark button {
     background: var(--accent);
     border-color: var(--accent);
     color: #111317;
@@ -1395,3 +1399,48 @@ body:has(.city-onboarding.open, .feature-modal.open, .book-modal.open, .notifica
 .schedule-timezone { color:var(--text-sub); font-size:13px; margin:8px 2px; }
 .news-slide a { display:block; }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+
+
+/* ===== 2026-12: улучшения главного экрана ===== */
+/* Помощь: два больших номера видны сразу, без лишнего нажатия */
+.sos-priority-block { margin:0 0 15px; padding:16px; border-radius:18px; background:var(--card-bg); border:2px solid var(--accent); }
+.sos-main-title { font-weight:900; font-size:17px; color:var(--text-main); letter-spacing:.2px; }
+.sos-main-note { margin-top:4px; font-size:13px; color:var(--text-sub); }
+.sos-priority-block .sos-options,
+.sos-priority-block .sos-options.open { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+.sos-priority-block .sos-opt-link { min-height:54px; justify-content:center; gap:8px; background:var(--accent); color:#111317; border-radius:13px; font-size:13px; font-weight:850; text-align:center; padding:10px 8px; }
+.sos-priority-block .sos-opt-link:active { transform:translateY(1px); }
+
+/* Иконки быстрых действий: SVG вместо эмодзи (эмодзи 📅 на iPhone всегда показывает «July 17») */
+.today-action-icon svg { width:26px; height:26px; fill:none; stroke:var(--accent); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; display:block; }
+
+/* Счётчик: понятное пустое состояние вместо «0 лет 0 мес. 0 дней» */
+.counter-empty { text-align:center; padding:4px 4px 2px; }
+.counter-empty-title { font-weight:850; font-size:16px; color:var(--text-main); }
+.counter-empty-text { margin-top:6px; font-size:13px; line-height:1.45; color:var(--text-sub); }
+.counter-card.is-empty .counter-stats { display:none; }
+.counter-date-row { margin-top:15px; border-top:1px solid var(--border); padding-top:15px; }
+.counter-card.is-empty .counter-date-row { border-top:0; padding-top:4px; }
+.counter-date-label { display:block; margin:0 0 8px; font-size:12px; font-weight:800; color:var(--text-sub); text-transform:uppercase; letter-spacing:.4px; text-align:center; }
+
+/* Пункт 9: мелкие исправления интерфейса */
+.book-filter { display:flex; align-items:center; justify-content:center; text-align:center; }
+.lang-btn { position:relative; min-width:34px; min-height:28px; font-size:11px; }
+.lang-btn::after { content:''; position:absolute; inset:-8px -2px; }
+.lang-btn.active { color:#111317; }
+.theme-toggle, .notification-button { position:relative; }
+.theme-toggle::after, .notification-button::after { content:''; position:absolute; inset:-5px; }
+
+/* Компактная карточка группы: главное сверху, второстепенное — в «Подробнее» */
+.group-actions:empty { display:none; }
+.group-actions > :only-child { grid-column:1 / -1; }
+.group-more { margin-top:10px; border-top:1px solid var(--border); padding-top:6px; }
+.group-more > summary { list-style:none; cursor:pointer; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--text-sub); font-size:13px; font-weight:800; }
+.group-more > summary::-webkit-details-marker { display:none; }
+.group-more > summary::after { content:'▾'; color:var(--accent); font-size:14px; transition:transform .18s ease; }
+.group-more[open] > summary::after { transform:rotate(180deg); }
+.group-more .group-info:empty { display:none; }
+/* Фильтры групп: компактнее, в три колонки — список групп виден раньше */
+.group-quick-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.group-quick-filter { font-size:13px; min-height:44px; padding:0 6px; line-height:1.2; text-align:center; }
+.lang-btn { display:inline-flex; align-items:center; justify-content:center; }

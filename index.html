@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YEP3FSQ2YW"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-YEP3FSQ2YW');
-    </script>
+    <!--
+      Анонимная статистика GoatCounter: без cookies, без хранения IP, без рекламных трекеров.
+      Считает только количество запусков и нажатий. Чтобы включить, зарегистрируйте сайт
+      на https://www.goatcounter.com с кодом "aa-kazakhstan" (или замените адрес ниже на свой).
+    -->
+    <script>window.AA_ANALYTICS_ENDPOINT = 'https://aa-kazakhstan.goatcounter.com/count';</script>
+    <script data-goatcounter="https://aa-kazakhstan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -22,17 +22,14 @@
     <link rel="apple-touch-icon" sizes="192x192" href="assets/icon-192.png">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 
-    <link rel="stylesheet" href="styles.css?v=3.0-20261127-news-actions">
+    <link rel="stylesheet" href="styles.css?v=3.0-20261214">
 <script>
-    // Emergency recovery from a stale service-worker reload loop.
-    window.__AA_DISABLE_SERVICE_WORKER__ = true;
+    // Офлайн-режим. Service worker сам НИКОГДА не перезагружает страницу (см. sw.js),
+    // поэтому старый цикл перезагрузок повториться не может.
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(registrations =>
-            Promise.all(registrations.map(registration => registration.unregister()))
-        ).catch(() => {});
-    }
-    if ('caches' in window) {
-        caches.keys().then(keys => Promise.all(keys.map(key => caches.delete(key)))).catch(() => {});
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+        });
     }
 </script>
 </head>
@@ -68,6 +65,19 @@
 
 <main class="main-container">
     <div id="tab-counter" class="content-section active">
+        <section class="sos-wrapper sos-priority-block" aria-labelledby="btn-sos-main">
+            <div class="sos-main-title" id="btn-sos-main">🚨 НУЖНА ПОМОЩЬ?</div>
+            <div class="sos-main-note" id="sos-main-note">Выберите язык и позвоните</div>
+            <div class="sos-options open" id="sos-box">
+                <a href="tel:+77072080553" class="sos-opt-link" data-sos="ru"><span aria-hidden="true">📞</span><span id="sos-ru-text">РУССКИЙ ЯЗЫК</span></a>
+                <a href="tel:+77074337408" class="sos-opt-link" data-sos="kz"><span aria-hidden="true">📞</span><span id="sos-kz-text">ҚАЗАҚ ТІЛІ</span></a>
+            </div>
+        </section>
+        <div class="today-actions" id="today-actions">
+            <button class="today-action" type="button" data-today-action="today"><span class="today-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9 15 2 2 4-4"/></svg></span><span id="quick-today-text">Найти собрание сегодня</span></button>
+            <button class="today-action" type="button" data-today-action="favorites"><span class="today-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/></svg></span><span id="quick-favorites-text">Мои группы</span></button>
+        </div>
+        <div id="nearest-favorite-card" class="card nearest-card" aria-live="polite"></div>
         <div class="card motivation-card">
             <button
                 class="mot-toggle"
@@ -85,28 +95,12 @@
                 <div id="mot-full-text" class="mot-full-text"></div>
             </div>
         </div>
-        <div class="today-actions" id="today-actions">
-            <button class="today-action" type="button" data-today-action="today"><span class="today-action-icon">📅</span><span id="quick-today-text">Найти собрание сегодня</span></button>
-            <button class="today-action" type="button" data-today-action="favorites"><span class="today-action-icon">★</span><span id="quick-favorites-text">Мои группы</span></button>
-        </div>
-        <div id="nearest-favorite-card" class="card nearest-card" aria-live="polite"></div>
-<div class="sos-wrapper sos-priority-block">
-    <button class="sos-main-btn" id="btn-sos-main" type="button">🚨 НУЖНА ПОМОЩЬ?</button>
-    <div class="sos-options" id="sos-box">
-        <a href="tel:+77072080553" class="sos-opt-link"><span id="sos-ru-text">РУССКИЙ ЯЗЫК</span><span>📞</span></a>
-        <a href="tel:+77074337408" class="sos-opt-link" style="background:#2c3e50;"><span id="sos-kz-text">ҚАЗАҚ ТІЛІ</span><span>📞</span></a>
-    </div>
-</div>
-<a href="https://kaspi.kz/pay/FOAAK?started_from=share" target="_blank" rel="noopener noreferrer" style="text-decoration:none; width:100%; display:block; margin:0 0 15px;">
-    <div class="card" style="padding:16px; display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:0; border:2px solid var(--accent);">
-        <span style="min-width:0; flex:1; text-align:left;">
-            <span style="display:block; font-weight:850; color:var(--primary); font-size:15px; line-height:1.3;" id="t-kaspi">Седьмая Традиция</span>
-            <span style="display:block; margin-top:4px; color:var(--text-sub); font-size:11px; line-height:1.4;" id="t-kaspi-note">Добровольное пожертвование в фонд АА Казахстана</span>
-        </span>
-        <span style="background:var(--kaspi); color:white; padding:7px 12px; border-radius:9px; font-weight:850; font-size:12px; flex-shrink:0;">KASPI</span>
-    </div>
-</a>
 <div class="card counter-card">
+            <div class="counter-empty" id="counter-empty" hidden>
+                <div class="counter-empty-title" id="counter-empty-title">Счётчик трезвости</div>
+                <div class="counter-empty-text" id="counter-empty-text">Укажите дату трезвости, и здесь появится ваш срок. Дата хранится только на этом телефоне.</div>
+            </div>
+            <div class="counter-stats" id="counter-stats">
             <div class="complex-sober-row" id="complex-sober-display">
                 <div class="sober-unit"><div class="sober-num">0</div><div class="sober-label">лет</div></div>
                 <div class="sober-unit"><div class="sober-num">0</div><div class="sober-label">мес.</div></div>
@@ -117,11 +111,22 @@
                 <div class="medal-bar-bg"><div class="medal-bar-fill" id="medal-fill-main"></div></div>
                 <div class="medal-info-text" id="medal-info-text">До следующей медали: ...</div>
             </div>
-            <div style="margin-top:15px; border-top:1px solid var(--border); padding-top:15px;">
+            </div>
+            <div class="counter-date-row">
+                <label class="counter-date-label" for="date-input" id="date-input-label">Дата трезвости</label>
                 <input type="date" id="date-input">
 
             </div>
         </div>
+<a href="https://kaspi.kz/pay/FOAAK?started_from=share" target="_blank" rel="noopener noreferrer" style="text-decoration:none; width:100%; display:block; margin:0 0 15px;">
+    <div class="card" style="padding:16px; display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:0;">
+        <span style="min-width:0; flex:1; text-align:left;">
+            <span style="display:block; font-weight:850; color:var(--primary); font-size:15px; line-height:1.3;" id="t-kaspi">Седьмая Традиция</span>
+            <span style="display:block; margin-top:4px; color:var(--text-sub); font-size:11px; line-height:1.4;" id="t-kaspi-note">Добровольное пожертвование в фонд АА Казахстана</span>
+        </span>
+        <span style="background:var(--kaspi); color:white; padding:7px 12px; border-radius:9px; font-weight:850; font-size:12px; flex-shrink:0;">KASPI</span>
+    </div>
+</a>
     </div>
 
     <div id="tab-profile" class="content-section">
@@ -423,7 +428,7 @@
 <script src="i18n.js?v=3.0-20261127-news-actions"></script>
 <script src="principles.js?v=1.1.0"></script>
 <script src="schedule.js?v=3.0" defer></script>
-<script src="app.js?v=3.0-20261127-posters-only" defer></script>
+<script src="app.js?v=3.0-20261214" defer></script>
 <script>
     (() => {
         const splash = document.getElementById('app-splash');

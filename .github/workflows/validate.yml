@@ -18,6 +18,8 @@ on:
       - 'version.json'
       - 'sw.js'
       - 'principles.js'
+      - 'reflections/**'
+      - 'daily_reflections_full.json'
       - 'scripts/validate-data.py'
       - 'scripts/validate-assets.py'
       - 'scripts/validate-language-data.js'
@@ -37,6 +39,7 @@ jobs:
           node-version: '22'
       - run: python -m pip install --disable-pip-version-check Pillow==11.3.0
       - run: python scripts/validate-data.py
+      - run: python scripts/split-reflections.py --check
       - run: python scripts/validate-assets.py
       - run: node scripts/validate-language-data.js
       - run: TZ=Asia/Almaty node tests/schedule.test.js && TZ=America/New_York node tests/schedule.test.js && TZ=Pacific/Auckland node tests/schedule.test.js
@@ -46,7 +49,8 @@ jobs:
           grep -q 'styles.css' index.html
           grep -q 'app.js' index.html
           grep -q 'i18n.js' index.html
-          grep -q 'aa-kaz-disabled-v13' sw.js
+          grep -q 'CACHE_VERSION' sw.js
+          ! grep -q 'location.reload\|client.navigate' sw.js
           grep -q '77051871335' app.js
           grep -q 'id="install-banner"' index.html
           grep -q 'id="export-data"' index.html
