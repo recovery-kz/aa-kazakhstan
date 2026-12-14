@@ -2416,6 +2416,8 @@ function closeFirstTimeInfo(fromHistory = false) {
     const ft2 = () => FT_ALL[curLang] || FT_ALL.ru || {};
     const ALANON = window.AA_ALANON_CONTACTS || {};
     const SELF_TEST = window.AA_SELF_TEST || {};
+    // Порог как в тесте АА: 4 и больше ответов «да» — вероятно, есть проблема с алкоголем.
+    const SELF_TEST_THRESHOLD = 4;
     const telHref = phone => `tel:+${String(phone).replace(/\D/g, '')}`;
 
     // ---------- «Я здесь впервые» и «Я родственник» ----------
@@ -2428,8 +2430,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             <section class="newcomer-block self-test" id="self-test">
                 <h3>${escapeHtml(t.selfTestTitle)}</h3>
                 <p class="newcomer-muted">${escapeHtml(t.selfTestNote)}</p>
-                <ol class="self-test-list">${questions.map((q, i) => `<li><span>${escapeHtml(q)}</span><span class="self-test-answers" role="group"><button type="button" data-self-test="${i}" data-answer="yes">${escapeHtml(t.selfTestYes)}</button><button type="button" data-self-test="${i}" data-answer="no">${escapeHtml(t.selfTestNo)}</button></span></li>`).join('')}</ol>
-                <div class="self-test-result" id="self-test-result" role="status"></div>
+                <div id="self-test-stage"></div>
             </section>` : '';
         document.getElementById('newcomer-body').innerHTML = `
             <p class="newcomer-intro">${escapeHtml(t.newcomerIntro)}</p>
@@ -2444,6 +2445,70 @@ function closeFirstTimeInfo(fromHistory = false) {
                     <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="online">${escapeHtml(t.newcomerOnline)}</button>
                 </div>
             </section>`;
+        if (questions.length) renderSelfTest();
+    }
+
+    // Самопроверка: по одному вопросу на экране, «ДА» / «НЕТ», «Назад» / «Далее» и итог.
+    // Ответы живут только в памяти и никуда не отправляются.
+    let selfTest = { step: -1, answers: [] };
+    const selfTestQuestions = () => (SELF_TEST[curLang] && SELF_TEST[curLang].length ? SELF_TEST[curLang] : SELF_TEST.ru) || [];
+
+    function renderSelfTest() {
+        const stage = document.getElementById('self-test-stage');
+        if (!stage) return;
+        const t = ft2();
+        const questions = selfTestQuestions();
+        const total = questions.length;
+        if (selfTest.step < 0) {
+            stage.innerHTML = `<button type="button" class="feature-primary newcomer-btn" data-test="start">${escapeHtml(t.selfTestStart)}</button>`;
+            return;
+        }
+        if (selfTest.step >= total) {
+            const yes = selfTest.answers.filter(answer => answer === true).length;
+            const likely = yes >= SELF_TEST_THRESHOLD;
+            stage.innerHTML = `
+                <div class="test-result ${likely ? 'likely' : ''}">
+                    <div class="test-result-score">${escapeHtml(t.selfTestScore(yes, total))}</div>
+                    <p>${escapeHtml(likely ? t.selfTestLikely : t.selfTestUnlikely)}</p>
+                </div>
+                <div class="newcomer-buttons">
+                    <a class="feature-primary newcomer-btn" href="tel:+77072080553" data-sos="ru">📞 ${escapeHtml(t.newcomerCall)} · RU</a>
+                    <a class="feature-primary newcomer-btn" href="tel:+77074337408" data-sos="kz">📞 ${escapeHtml(t.newcomerCall)} · KZ</a>
+                    <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="today">${escapeHtml(t.newcomerFindToday)}</button>
+                    <button type="button" class="feature-secondary newcomer-btn" data-test="restart">${escapeHtml(t.selfTestRestart)}</button>
+                </div>`;
+            return;
+        }
+        const answer = selfTest.answers[selfTest.step];
+        const isLast = selfTest.step === total - 1;
+        stage.innerHTML = `
+            <div class="test-progress" aria-hidden="true"><span style="width:${Math.round((selfTest.step + 1) / total * 100)}%"></span></div>
+            <div class="test-counter">${escapeHtml(isLast ? t.selfTestLast : t.selfTestCounter(selfTest.step + 1, total))}</div>
+            <div class="test-question" aria-live="polite">${escapeHtml(questions[selfTest.step])}</div>
+            <div class="test-answers" role="group">
+                <button type="button" class="test-answer ${answer === true ? 'active' : ''}" data-test="yes" aria-pressed="${answer === true}">${escapeHtml(t.selfTestYes)}</button>
+                <button type="button" class="test-answer ${answer === false ? 'active' : ''}" data-test="no" aria-pressed="${answer === false}">${escapeHtml(t.selfTestNo)}</button>
+            </div>
+            <div class="test-nav">
+                <button type="button" class="pin-link" data-test="back" ${selfTest.step === 0 ? 'disabled' : ''}>← ${escapeHtml(t.selfTestBack)}</button>
+                <button type="button" class="pin-link" data-test="next" ${answer === undefined ? 'disabled' : ''}>${escapeHtml(isLast ? t.selfTestFinish : t.selfTestNext)} →</button>
+            </div>`;
+    }
+
+    function handleSelfTest(action) {
+        const total = selfTestQuestions().length;
+        if (action === 'start' || action === 'restart') { selfTest = { step: 0, answers: [] }; if (action === 'start') trackEvent('self_test', 'start'); }
+        if (action === 'yes' || action === 'no') {
+            if (selfTest.pending) return;
+            selfTest.pending = true;
+            selfTest.answers[selfTest.step] = action === 'yes';
+            // Ответ сразу ведёт к следующему вопросу, как в тесте на aarussia.ru; «Назад» позволяет исправить.
+            setTimeout(() => { selfTest.pending = false; if (selfTest.step < total) { selfTest.step += 1; if (selfTest.step === total) trackEvent('self_test', 'finished'); renderSelfTest(); } }, 180);
+        }
+        if (action === 'back' && selfTest.step > 0) selfTest.step -= 1;
+        if (action === 'next' && selfTest.answers[selfTest.step] !== undefined) { selfTest.step += 1; if (selfTest.step === total) trackEvent('self_test', 'finished'); }
+        renderSelfTest();
+        document.getElementById('self-test')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
     function renderRelatives() {
@@ -2468,7 +2533,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             </section>`;
     }
 
-    function openNewcomer() { renderNewcomer(); openFeatureModal('newcomer-modal'); trackEvent('open_newcomer', 'home'); }
+    function openNewcomer() { selfTest = { step: -1, answers: [] }; renderNewcomer(); openFeatureModal('newcomer-modal'); trackEvent('open_newcomer', 'home'); }
     function openRelatives() { renderRelatives(); openFeatureModal('relatives-modal'); trackEvent('open_relatives', 'home'); }
 
     function handleNewcomerClick(event) {
@@ -2483,18 +2548,8 @@ function closeFirstTimeInfo(fromHistory = false) {
             }, 0);
             return;
         }
-        const answer = event.target.closest('[data-self-test]');
-        if (answer) {
-            answer.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === answer));
-            const list = answer.closest('.self-test-list');
-            const items = list.querySelectorAll('li');
-            const answered = list.querySelectorAll('button.active');
-            if (answered.length === items.length) {
-                const yes = list.querySelectorAll('button.active[data-answer="yes"]').length;
-                document.getElementById('self-test-result').textContent = ft2().selfTestResult(yes);
-            }
-            return;
-        }
+        const testAction = event.target.closest('[data-test]');
+        if (testAction) { handleSelfTest(testAction.dataset.test); return; }
         const sos = event.target.closest('[data-sos]');
         if (sos) { trackEvent('call', `sos_${sos.dataset.sos}_newcomer`); return; }
         const tracked = event.target.closest('[data-track]');

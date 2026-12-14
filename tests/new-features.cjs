@@ -50,6 +50,23 @@ assert.equal(km.length,groups.filter(g=>Array.isArray(g.ll)).length);
 assert.deepEqual(km,[...km].sort((a,b)=>a-b),'groups sorted by distance');
 assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/geo|position|location/i.test(k)).length),0,'location is not stored');
 
+// Тест «12 вопросов» по одному вопросу (подставляем вопросы-заглушки)
+await page.route(/features-text\.js/,async route=>{const r=await route.fetch();route.fulfill({response:r,body:(await r.text())+"\nwindow.AA_SELF_TEST.ru=Array.from({length:12},(_,i)=>'Тестовый вопрос '+(i+1)+'?');"});});
+await page.reload();await page.waitForTimeout(1500);await dismiss();
+await page.locator('#open-newcomer').click();
+await page.locator('[data-test="start"]').click();
+assert.match(await page.locator('.test-counter').innerText(),/вопрос 1 из 12/i);
+assert((await page.locator('.test-question').innerText()).includes('Тестовый вопрос 1'));
+for(let i=0;i<12;i++){await page.locator(i<5?'[data-test="yes"]':'[data-test="no"]').click();await page.waitForTimeout(260);}
+assert((await page.locator('.test-result-score').innerText()).includes('5 из 12'));
+assert(await page.locator('.test-result.likely').count()===1);
+await page.locator('[data-test="restart"]').click();
+await page.locator('[data-test="no"]').click();await page.waitForTimeout(260);
+await page.locator('[data-test="back"]').click();
+assert((await page.locator('.test-question').innerText()).includes('Тестовый вопрос 1'));
+await page.locator('#newcomer-close').click();
+await page.unroute(/features-text\.js/);
+
 // Годовщина ровно год назад
 const d=new Date();d.setFullYear(d.getFullYear()-1);
 const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;

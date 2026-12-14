@@ -27,8 +27,15 @@ window.AA_FEATURE_TEXT = {
     newcomerOnline: 'Собрания онлайн',
     selfTestTitle: '12 вопросов: нужен ли мне АА?',
     selfTestNote: 'Ответьте честно — ответы никуда не отправляются и не сохраняются.',
-    selfTestYes: 'Да', selfTestNo: 'Нет',
-    selfTestResult: (yes) => `Ответов «да»: ${yes}. Решить, есть ли у вас проблема с алкоголем, можете только вы сами. Если хоть один ответ заставил задуматься, приходите на собрание — там вас поймут.`,
+    selfTestStart: 'Пройти тест',
+    selfTestYes: 'ДА', selfTestNo: 'НЕТ',
+    selfTestCounter: (n, total) => `Вопрос ${n} из ${total}`,
+    selfTestLast: 'Последний вопрос',
+    selfTestBack: 'Назад', selfTestNext: 'Далее', selfTestFinish: 'Закончить',
+    selfTestScore: (yes, total) => `Ответов «да»: ${yes} из ${total}`,
+    selfTestLikely: 'Если вы ответили «да» на четыре вопроса или больше, у вас, вероятно, есть проблема с алкоголем. Многие участники АА пришли к такому выводу на собственном опыте. Вы не одни — позвоните или приходите на собрание.',
+    selfTestUnlikely: 'Решить, есть ли у вас проблема с алкоголем, можете только вы сами. Если хоть один ответ заставил задуматься, приходите на открытое собрание — там вас поймут.',
+    selfTestRestart: 'Пройти ещё раз',
 
     // «Я родственник»
     relativesKicker: 'Для близких',
@@ -133,8 +140,15 @@ window.AA_FEATURE_TEXT = {
     newcomerOnline: 'Онлайн жиналыстар',
     selfTestTitle: '12 сұрақ: маған АА керек пе?',
     selfTestNote: 'Шынайы жауап беріңіз — жауаптар ешқайда жіберілмейді және сақталмайды.',
-    selfTestYes: 'Иә', selfTestNo: 'Жоқ',
-    selfTestResult: (yes) => `«Иә» жауаптары: ${yes}. Алкогольге қатысты мәселеңіз бар-жоғын тек өзіңіз шеше аласыз. Егер бір жауап болса да ойландырса, жиналысқа келіңіз — сізді түсінеді.`,
+    selfTestStart: 'Тестті бастау',
+    selfTestYes: 'ИӘ', selfTestNo: 'ЖОҚ',
+    selfTestCounter: (n, total) => `${total} сұрақтың ${n}-сі`,
+    selfTestLast: 'Соңғы сұрақ',
+    selfTestBack: 'Артқа', selfTestNext: 'Әрі қарай', selfTestFinish: 'Аяқтау',
+    selfTestScore: (yes, total) => `«Иә» жауаптары: ${total}-ден ${yes}`,
+    selfTestLikely: 'Егер төрт немесе одан көп сұраққа «иә» деп жауап берсеңіз, сізде алкогольге қатысты мәселе болуы ықтимал. АА-ның көптеген мүшелері осындай қорытындыға өз тәжірибесі арқылы келген. Сіз жалғыз емессіз — қоңырау шалыңыз немесе жиналысқа келіңіз.',
+    selfTestUnlikely: 'Алкогольге қатысты мәселеңіз бар-жоғын тек өзіңіз шеше аласыз. Егер бір жауап болса да ойландырса, ашық жиналысқа келіңіз — сізді түсінеді.',
+    selfTestRestart: 'Қайта өту',
 
     relativesKicker: 'Жақындарға',
     relativesTitle: 'Мен туысы немесе досы',
@@ -234,8 +248,15 @@ window.AA_FEATURE_TEXT = {
     newcomerOnline: 'Online meetings',
     selfTestTitle: '12 questions: is AA for me?',
     selfTestNote: 'Answer honestly — your answers are not sent or stored anywhere.',
-    selfTestYes: 'Yes', selfTestNo: 'No',
-    selfTestResult: (yes) => `"Yes" answers: ${yes}. Only you can decide whether you have a problem with alcohol. If even one answer made you think, come to a meeting — people there will understand.`,
+    selfTestStart: 'Take the test',
+    selfTestYes: 'YES', selfTestNo: 'NO',
+    selfTestCounter: (n, total) => `Question ${n} of ${total}`,
+    selfTestLast: 'Last question',
+    selfTestBack: 'Back', selfTestNext: 'Next', selfTestFinish: 'Finish',
+    selfTestScore: (yes, total) => `"Yes" answers: ${yes} of ${total}`,
+    selfTestLikely: 'If you answered "yes" to four or more questions, you probably have a problem with alcohol. Many AA members came to this conclusion from their own experience. You are not alone — call or come to a meeting.',
+    selfTestUnlikely: 'Only you can decide whether you have a problem with alcohol. If even one answer made you think, come to an open meeting — people there will understand.',
+    selfTestRestart: 'Take it again',
 
     relativesKicker: 'For loved ones',
     relativesTitle: "I'm a family member or friend",
@@ -325,7 +346,9 @@ window.AA_ALANON_CONTACTS = {
 };
 
 // «12 вопросов: нужен ли мне АА?» — вставьте сюда официальный текст вопросов
-// (по одному в строке массива). Пока массив пустой, блок самопроверки не показывается.
+// (по одному в строке массива, в кавычках, через запятую). Пока массив пустой,
+// тест не показывается. Если казахского или английского текста нет, покажется русский.
+// Пример:  ru: ['Текст первого вопроса?', 'Текст второго вопроса?', ...],
 window.AA_SELF_TEST = {
   ru: [],
   kz: [],

@@ -1538,3 +1538,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
 .anniversary-title { margin:4px 0 6px; color:var(--text-main); font-size:24px; font-weight:900; }
 .anniversary-text { margin:0 0 14px; color:var(--text-sub); font-size:14px; line-height:1.5; }
 .anniversary-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* Самопроверка «12 вопросов»: по одному вопросу на экране */
+.test-progress { height:6px; border-radius:99px; background:var(--border); overflow:hidden; margin:6px 0 10px; }
+.test-progress span { display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .25s ease; }
+.test-counter { color:var(--text-sub); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
+.test-question { min-height:84px; margin:8px 0 14px; color:var(--text-main); font-size:19px; font-weight:800; line-height:1.4; }
+.test-answers { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.test-answer { min-height:58px; border-radius:14px; border:2px solid var(--accent); background:transparent; color:var(--text-main); font:inherit; font-size:18px; font-weight:900; letter-spacing:1px; cursor:pointer; transition:background .15s ease, color .15s ease; }
+.test-answer.active, .test-answer:active { background:var(--accent); color:#111317; }
+.test-nav { display:flex; justify-content:space-between; margin-top:8px; }
+.test-nav .pin-link:disabled { opacity:.35; cursor:default; }
+.test-result { padding:14px; border-radius:14px; border:1px solid var(--border); margin-bottom:6px; }
+.test-result.likely { border-color:var(--accent); background:rgba(242,190,45,.08); }
+.test-result-score { color:var(--text-main); font-size:20px; font-weight:900; margin-bottom:6px; }
+.test-result p { margin:0; color:var(--text-main); font-size:14.5px; line-height:1.55; }
