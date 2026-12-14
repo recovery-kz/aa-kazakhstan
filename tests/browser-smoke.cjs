@@ -4,8 +4,14 @@ const fs=require('node:fs/promises');
 (async()=>{
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 let page;
+const openCalendar=async()=>{const more=page.locator('.group-more').first();if(!(await more.evaluate(e=>e.open)))await more.locator('summary').click();await page.locator('[data-group-action="calendar"]').first().click();};
 try {
-const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:process.env.TEST_TZ||'America/New_York',acceptDownloads:true});
+const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},timezoneId:process.env.TEST_TZ||'America/New_York',acceptDownloads:true});
+await context.route(/gc\.zgo\.at|goatcounter\.com/,route=>route.abort());
+// Тест «заморожен» на 30.09.2026 (см. clock ниже), поэтому и список групп берём замороженный:
+// так добавление новой группы в groups.json не ломает проверки счётчиков и фильтров.
+const fixtureGroups=require('node:path').join(__dirname,'fixtures','groups-2026-10-01.json');
+await context.route(/\/groups\.json(\?|$)/,route=>route.fulfill({path:fixtureGroups,contentType:'application/json'}));
 page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.addInitScript(()=>localStorage.setItem('aa_coachmarks_v2',JSON.stringify({swipe:true,favorite:true})));
@@ -19,7 +25,7 @@ if(await page.locator('#install-close').isVisible())await page.locator('#install
 // for the general smoke flow; the onboarding itself is exercised later via Settings.
 if(await page.locator('#city-onboarding').isVisible())await page.locator('#city-onboarding-all').click();
 await page.locator('#btn-g').click();
-assert.equal(await page.locator('.group-card').count(),50);
+assert.equal(await page.locator('.group-card').count(),JSON.parse(await fs.readFile(fixtureGroups,'utf8')).length);
 await page.locator('#group-filter-online').click();
 const onlineNames=await page.locator('.group-name').allTextContents();
 assert.equal(await page.locator('.group-card').count(),5);
@@ -43,17 +49,17 @@ await page.locator('#group-search').fill('суббота');
 assert((await page.locator('#list-container').innerText()).includes('Решение есть'));
 await page.locator('#group-search').fill('Бірлік');
 assert((await page.locator('.group-card').textContent()).includes('Завтра, 21:00'));
-await page.locator('[data-group-action="calendar"]').click();
+await openCalendar();
 assert((await page.locator('#calendar-note').innerText()).includes('Завтра, 21:00'));
 await page.locator('#calendar-close').click();
 assert.equal(await page.locator('#group-search').inputValue(),'Бірлік');
 assert.equal(await page.locator('.group-card').count(),1);
-await page.locator('[data-group-action="calendar"]').click();
+await openCalendar();
 await page.goBack();
 assert(!await page.locator('#calendar-modal').isVisible());
 assert.equal(await page.locator('#group-search').inputValue(),'Бірлік');
 await page.locator('#group-search').fill('Виктория');
-await page.locator('[data-group-action="calendar"]').click();
+await openCalendar();
 const downloadPromise=page.waitForEvent('download');
 await page.locator('[data-calendar-mode="weekly"]').click();
 const dl=await downloadPromise;const ics=await fs.readFile(await dl.path(),'utf8');

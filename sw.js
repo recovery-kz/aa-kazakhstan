@@ -1,12 +1,93 @@
-const CACHE_NAME = 'aa-kaz-disabled-v13';
-self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+// Service worker АА Казахстана: офлайн-режим без риска «вечной перезагрузки».
+//
+// Правила, которые защищают от повторения старой проблемы:
+//  1. Service worker НИКОГДА не перезагружает страницу и не шлёт команд на перезагрузку.
+//  2. Код и данные (HTML, JS, CSS, JSON) — «сначала сеть»: при интернете человек всегда
+//     получает свежую версию, кэш используется только без сети или при очень медленной сети.
+//  3. Картинки — «сначала кэш»: они не меняются, а грузятся дольше всего.
+//  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
+//
+// При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
+const CACHE_VERSION = 'aa-kaz-v3.1';
+const CACHE_NAME = `${CACHE_VERSION}-app`;
+const IMAGE_CACHE = `${CACHE_VERSION}-images`;
+const NETWORK_TIMEOUT_MS = 4000;
+
+const APP_SHELL = [
+  './',
+  './index.html',
+  './styles.css',
+  './app.js',
+  './i18n.js',
+  './principles.js',
+  './schedule.js',
+  './groups.json',
+  './books.json',
+  './news.json',
+  './manifest.json',
+  './version.json',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/aa-logo-splash.png'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // По одному файлу: если какой-то не загрузился, остальные всё равно попадут в кэш.
+    await Promise.all(APP_SHELL.map(url => cache.add(new Request(url, { cache: 'reload' })).catch(() => {})));
+    const month = String(new Date().getMonth() + 1).padStart(2, '0');
+    await cache.add(new Request(`./reflections/${month}.json`, { cache: 'reload' })).catch(() => {});
+    await self.skipWaiting();
+  })());
+});
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.map(key => caches.delete(key)));
-    await self.registration.unregister();
-    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    clientsList.forEach(client => client.postMessage({ type: 'AA_SW_DISABLED' }));
+    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== IMAGE_CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
   })());
 });
-self.addEventListener('fetch', () => {});
+
+function isImage(url) {
+  return /\.(png|jpe?g|webp|gif|svg|ico)$/i.test(url.pathname);
+}
+
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const network = fetch(request).then(response => {
+    if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+    return response;
+  });
+  const timeout = new Promise(resolve => setTimeout(resolve, NETWORK_TIMEOUT_MS, null));
+  try {
+    const fast = await Promise.race([network, timeout]);
+    if (fast) return fast;
+  } catch (error) { /* нет сети — берём из кэша ниже */ }
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  if (request.mode === 'navigate') {
+    const shell = await cache.match('./index.html', { ignoreSearch: true }) || await cache.match('./', { ignoreSearch: true });
+    if (shell) return shell;
+  }
+  return network; // кэша нет — ждём сеть до конца (или честную ошибку)
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(IMAGE_CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return;
+  event.respondWith(isImage(url) ? cacheFirst(request) : networkFirst(request));
+});
