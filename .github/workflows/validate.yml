@@ -18,6 +18,7 @@ on:
       - 'version.json'
       - 'sw.js'
       - 'principles.js'
+      - 'features-text.js'
       - 'reflections/**'
       - 'daily_reflections_full.json'
       - 'scripts/validate-data.py'
@@ -43,7 +44,7 @@ jobs:
       - run: python scripts/validate-assets.py
       - run: node scripts/validate-language-data.js
       - run: TZ=Asia/Almaty node tests/schedule.test.js && TZ=America/New_York node tests/schedule.test.js && TZ=Pacific/Auckland node tests/schedule.test.js
-      - run: node --check schedule.js && node --check app.js && node --check i18n.js && node --check principles.js && node --check sw.js
+      - run: node --check schedule.js && node --check app.js && node --check i18n.js && node --check principles.js && node --check sw.js && node --check features-text.js
       - run: python -m json.tool groups.json >/dev/null && python -m json.tool books.json >/dev/null && python -m json.tool news.json >/dev/null && python -m json.tool manifest.json >/dev/null && python -m json.tool version.json >/dev/null
       - run: |
           grep -q 'styles.css' index.html
@@ -69,6 +70,7 @@ jobs:
           for i in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break || sleep 1; done
           TEST_TZ=America/New_York node tests/browser-smoke.cjs
           TEST_TZ=Asia/Almaty node tests/browser-smoke.cjs
+          node tests/new-features.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

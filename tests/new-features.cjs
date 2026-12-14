@@ -1,0 +1,106 @@
+// Проверка новых разделов: «Я здесь впервые», «Я родственник», «Рядом»,
+// фильтры «Женские»/«Қазақша», вечерний итог дня, годовщины и PIN-код.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const groups=JSON.parse(fs.readFileSync(path.join(__dirname,'..','groups.json'),'utf8'));
+(async()=>{
+const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+let page;
+try{
+const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844},timezoneId:'Asia/Almaty',acceptDownloads:true,permissions:['geolocation'],geolocation:{latitude:43.2389,longitude:76.8897}});
+await context.route(/gc\.zgo\.at|goatcounter\.com/,route=>route.abort());
+page=await context.newPage();
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+await page.addInitScript(()=>localStorage.setItem('aa_coachmarks_v2',JSON.stringify({swipe:true,favorite:true})));
+await page.goto(process.env.APP_URL||'http://127.0.0.1:8080');
+await page.locator('#app-splash').waitFor({state:'detached'}).catch(()=>{});
+const dismiss=async()=>{for(const s of ['#whats-new-close','#install-close','#coachmark-close'])if(await page.locator(s).isVisible())await page.locator(s).click();};
+await page.waitForTimeout(1500);await dismiss();
+
+// «Я здесь впервые»
+await page.locator('#open-newcomer').click();
+assert(await page.locator('#newcomer-modal').isVisible());
+assert((await page.locator('#newcomer-body').innerText()).includes('Открытые и закрытые'));
+assert.equal(await page.locator('#self-test').count(),0,'self-test hidden while AA_SELF_TEST is empty');
+await page.locator('[data-newcomer-go="today"]').click();
+assert(await page.locator('#tab-groups').isVisible());
+assert.equal(await page.locator('#todayFilter').getAttribute('aria-pressed'),'true');
+await page.locator('#todayFilter').click();
+
+// «Я родственник»
+await page.locator('#btn-c').click();
+await page.locator('#open-relatives').click();
+assert.equal(await page.locator('#relatives-body a[href^="https://wa.me/"]').getAttribute('href'),'https://wa.me/77027124764');
+assert(await page.locator('#relatives-body a[href="mailto:kso@al-anon.kz"]').count()===1);
+await page.locator('#relatives-close').click();
+
+// Фильтры
+await page.locator('#btn-g').click();
+await page.locator('#group-filter-women').click();
+assert.equal(await page.locator('.group-card').count(),groups.filter(g=>g.f).length);
+await page.locator('#group-filter-kazakh').click();
+assert.equal(await page.locator('.group-card').count(),groups.filter(g=>g.k).length);
+await page.locator('#group-filter-nearby').click();
+await page.locator('.nearby-banner').filter({hasText:/6|\d+ из/}).first().waitFor();
+assert.equal(await page.locator('.group-card').count(),groups.filter(g=>!g.online).length);
+const km=(await page.locator('.distance-chip').allTextContents()).map(t=>{const v=parseFloat(t.replace(/[^\d,.]/g,'').replace(',','.'));return /км/.test(t)?v:v/1000;});
+assert.equal(km.length,groups.filter(g=>Array.isArray(g.ll)).length);
+assert.deepEqual(km,[...km].sort((a,b)=>a-b),'groups sorted by distance');
+assert.equal(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/geo|position|location/i.test(k)).length),0,'location is not stored');
+
+// Годовщина ровно год назад
+const d=new Date();d.setFullYear(d.getFullYear()-1);
+const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+await page.locator('#btn-c').click();
+await page.locator('#date-input').fill(iso);await page.locator('#date-input').dispatchEvent('change');
+assert((await page.locator('#anniversary-card').innerText()).includes('1 год'));
+await page.locator('[data-anniversary="close"]').click();
+assert(!await page.locator('#anniversary-card').isVisible());
+
+// Вечерний итог дня
+await page.locator('#btn-p').click();
+await page.locator('#btn-journal-head').click();
+await page.locator('[data-journal-q="0"]').fill('Позвонил спонсору');
+await page.locator('#journal-save').click();
+assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('aa_journal_v1')))[0].answers[0],'Позвонил спонсору');
+const dl=page.waitForEvent('download');await page.locator('#journal-reminder-add').click();
+const ics=fs.readFileSync(await (await dl).path(),'utf8');
+assert(ics.includes('RRULE:FREQ=DAILY'));
+assert(!/SUMMARY:.*(АА|AA)/.test(ics),'reminder title is neutral');
+await page.locator('#btn-journal-head').click();
+
+// PIN-код
+await page.locator('#btn-settings-head').click();
+await page.locator('[data-privacy="enable"]').click();
+const press=async pin=>{for(const k of pin)await page.locator(`[data-pin-key="${k}"]`).click();await page.waitForTimeout(250);};
+await press('1234');await press('1234');
+assert(!await page.locator('#pin-modal').isVisible());
+assert(!(await page.evaluate(()=>localStorage.getItem('aa_pin_v1'))).includes('1234'),'PIN is stored only as a hash');
+await page.reload();await page.waitForTimeout(1500);await dismiss();
+assert(await page.locator('#counter-lock').isVisible());
+await page.locator('#btn-p').click();
+await page.locator('#btn-nt-head').click();
+assert(await page.locator('#pin-modal').isVisible());
+assert(!await page.locator('#acc-notes').isVisible());
+await press('0000');
+assert.equal(await page.locator('#pin-error').innerText(),'Неверный PIN-код');
+await press('1234');
+assert(await page.locator('#acc-notes').isVisible());
+// Сброс PIN удаляет только личные данные
+await page.reload();await page.waitForTimeout(1500);await dismiss();
+await page.locator('#counter-lock').click();
+await page.locator('#pin-forgot').click();
+await page.locator('#pin-reset-confirm').click();
+const left=await page.evaluate(()=>({pin:localStorage.getItem('aa_pin_v1'),sober:localStorage.getItem('aa_sober_v3'),journal:localStorage.getItem('aa_journal_v1'),lang:localStorage.getItem('aa_lang')}));
+assert.equal(left.pin,null);assert.equal(left.sober,null);assert.equal(left.journal,null);
+assert(await page.locator('#counter-empty').isVisible());
+
+// Три языка
+for(const lang of ['kz','en','ru']){await page.locator(`#l-${lang}`).click();assert((await page.locator('#newcomer-tile-text').innerText()).length>3);}
+assert.deepEqual(errors,[]);
+console.log('OK: newcomer, relatives, nearby, women/kazakh filters, anniversary, evening review, PIN lock/reset, languages');
+}catch(error){if(page)await page.screenshot({path:'test-results/new-features-failure.png',fullPage:true}).catch(()=>{});console.error(error);process.exitCode=1;}
+finally{await browser.close();}
+})();

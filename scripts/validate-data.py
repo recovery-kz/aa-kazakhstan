@@ -68,6 +68,11 @@ for i,g in enumerate(groups or []):
   for k in ('s','e'):
    v=slot.get(k,-1); hh=v//100; mm=v%100
    if not (0<=hh<=23 and 0<=mm<=59): errors.append(f'bad time {name}: {v}')
+ if 'll' in g:
+  # Координаты места собрания: [широта, долгота] в пределах Казахстана.
+  ll=g.get('ll')
+  if not (isinstance(ll,list) and len(ll)==2 and all(isinstance(x,(int,float)) for x in ll) and 40<=ll[0]<=56 and 46<=ll[1]<=88):
+   errors.append(f'bad coordinates {name}: {ll} (нужно [широта, долгота], например [43.2389, 76.8897])')
  for field in ('a','z'):
   v=str(g.get(field,'') or '')
   if v.startswith('http') and not re.match(r'^https?://',v): errors.append(f'bad url {name}: {v}')

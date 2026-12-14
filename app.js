@@ -42,6 +42,7 @@
     const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_3.0';
     const COACHMARK_STORAGE_KEY = 'aa_coachmarks_v2';
     let groupFilterMode = 'all';
+    let newFeaturesReady = false;
     let notificationTimer = null;
     let groupSearchQuery = '';
     let activeQuickGroupId = '';
@@ -1029,7 +1030,7 @@
     }
 
     function updateDate(v) {
-        if (!v) { setCounterEmpty(true); return; }
+        if (!v) { setCounterEmpty(true); if (newFeaturesReady) renderAnniversary(); return; }
         setCounterEmpty(false);
         const localToday=new Date();
         const maxDate=`${localToday.getFullYear()}-${String(localToday.getMonth()+1).padStart(2,'0')}-${String(localToday.getDate()).padStart(2,'0')}`;
@@ -1071,6 +1072,7 @@
 
         document.getElementById('total-days-display').innerText = `${i18n[curLang].total} ${tD} ${plural(tD, i18n[curLang].units[2])}`;
         updateMedalProgress(tD, v);
+        if (newFeaturesReady) renderAnniversary();
     }
 
     function setLang(lang) {
@@ -1245,6 +1247,7 @@
         if (document.getElementById('tab-groups').classList.contains('active')) renderGroups();
         renderNotificationCenter();
         if (document.getElementById('whats-new-modal').classList.contains('open')) renderWhatsNewContent();
+        if (newFeaturesReady) applyFeatureTexts();
     }
 
     function renderPrinciples(lang) {
@@ -1662,6 +1665,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                 if(!getSavedUserCity()) { groupFilterMode='all'; openCityOnboarding(); syncGroupFilters(); return; }
                 city.value=getSavedUserCity();
             } else if(groupFilterMode==='online') city.value='Онлайн';
+            else if(groupFilterMode==='nearby') { city.value='all'; requestNearby(); }
             else if(city.value==='Онлайн') city.value='all';
         }
         syncGroupFilters();
@@ -1694,7 +1698,8 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         const userCity = getSavedUserCity();
         let filtered = data.map(g => groupFilterMode==='remote' ? {...g, sc:schedule.remoteSlots(g)} : g).filter(g => {
             const matchesLocation = selected==='all' || (selected==='Онлайн' ? Boolean(g.online) : g.c===selected);
-            const matchesMode = groupFilterMode==='favorites' ? favorites.has(getGroupId(g)) : groupFilterMode==='online' ? Boolean(g.online) : groupFilterMode==='remote' ? schedule.hasZoom(g)&&g.sc.length>0 : true;
+            const matchesMode = groupFilterMode==='favorites' ? favorites.has(getGroupId(g)) : groupFilterMode==='online' ? Boolean(g.online) : groupFilterMode==='remote' ? schedule.hasZoom(g)&&g.sc.length>0
+                : groupFilterMode==='nearby' ? !g.online : groupFilterMode==='women' ? Boolean(g.f) : groupFilterMode==='kazakh' ? Boolean(g.k) : true;
             const matchesToday = !onlyToday || (g.sc||[]).some(s=>s.d===currentDay);
             return matchesLocation && matchesMode && matchesToday && matchesGroupSearch(g,groupSearchQuery);
         });
@@ -1704,6 +1709,8 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
             const bv=sb.live?-1:sb.next?slotMinutes(sb.next.s):9999;
             return av-bv||a.n.localeCompare(b.n,'ru');
         });
+        if (groupFilterMode === 'nearby' && !onlyToday) filtered = sortByDistance(filtered);
+        const nearbyBanner = groupFilterMode === 'nearby' ? nearbyBannerHtml(filtered) : '';
         if (groupFilterMode === 'favorites' && filtered.length === 0) {
             c.innerHTML = `<div class="card groups-empty">${i18n[curLang].noFavorites}</div>`;
             return;
@@ -1713,7 +1720,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
             c.innerHTML=`<div class="card empty-state"><div class="state-icon">⌕</div><div class="state-title">${t.emptyTitle}</div><div class="state-text">${t.emptyText}</div><button class="group-action primary full" type="button" data-clear-group-filters>${t.clearFilters}</button></div>`;
             return;
         }
-        c.innerHTML = filtered.map(g => {
+        c.innerHTML = nearbyBanner + filtered.map(g => {
             const groupId = getGroupId(g);
             const isFavorite = favorites.has(groupId);
             const favoriteLabel = isFavorite ? i18n[curLang].removeFavorite : i18n[curLang].addFavorite;
@@ -1726,7 +1733,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                             ${getGroupStatus(g)}
                             <div class="city-tag">${escapeHtml(curLang === 'en' && g.c === 'Онлайн' ? i18n.en.onlineFilter : g.c)}</div>
                             <div class="group-name">${escapeHtml(g.n)}</div>
-                            ${groupFormatChips(g)}
+                            ${groupFormatChips(g).replace('</div>', `${distanceChipHtml(g)}</div>`)}
                         </div>
                         <button type="button" class="favorite-btn${isFavorite ? ' active' : ''}" data-favorite-id="${escapeHtml(groupId)}" aria-label="${escapeHtml(favoriteLabel)}" title="${escapeHtml(favoriteLabel)}">${isFavorite ? '★' : '☆'}</button>
                     </div>
@@ -2311,6 +2318,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             showAppStatus(curLang === 'kz' ? 'Қолданба деректерін жүктеу мүмкін болмады' : curLang === 'en' ? 'Could not load app data' : 'Не удалось загрузить данные приложения', 4000);
         }
         trackEvent('app_loaded', IS_FIRST_LAUNCH ? 'first_launch' : 'return_launch');
+        initNewFeatures(); newFeaturesReady = true;
         document.querySelectorAll('[data-text-size]').forEach(button => {
         button.addEventListener('click', () => applyTextSize(button.dataset.textSize));
     });
@@ -2397,6 +2405,609 @@ function closeFirstTimeInfo(fromHistory = false) {
         setInterval(()=>{renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
         setTimeout(()=>{if(!showWhatsNew())showCoachmark('swipe');},900);
         window.dispatchEvent(new Event('aa-app-ready'));
+    }
+
+    // ===================================================================
+    // Новые функции (декабрь 2026): «Я здесь впервые», «Я родственник»,
+    // «Рядом», PIN-код, вечерний итог дня (10-й шаг) и годовщины.
+    // Тексты — в features-text.js.
+    // ===================================================================
+    const FT_ALL = window.AA_FEATURE_TEXT || {};
+    const ft2 = () => FT_ALL[curLang] || FT_ALL.ru || {};
+    const ALANON = window.AA_ALANON_CONTACTS || {};
+    const SELF_TEST = window.AA_SELF_TEST || {};
+    const telHref = phone => `tel:+${String(phone).replace(/\D/g, '')}`;
+
+    // ---------- «Я здесь впервые» и «Я родственник» ----------
+    function renderNewcomer() {
+        const t = ft2();
+        document.getElementById('newcomer-kicker').textContent = t.newcomerKicker || '';
+        document.getElementById('newcomer-title').textContent = t.newcomerTitle || '';
+        const questions = (SELF_TEST[curLang] && SELF_TEST[curLang].length ? SELF_TEST[curLang] : SELF_TEST.ru) || [];
+        const selfTest = questions.length ? `
+            <section class="newcomer-block self-test" id="self-test">
+                <h3>${escapeHtml(t.selfTestTitle)}</h3>
+                <p class="newcomer-muted">${escapeHtml(t.selfTestNote)}</p>
+                <ol class="self-test-list">${questions.map((q, i) => `<li><span>${escapeHtml(q)}</span><span class="self-test-answers" role="group"><button type="button" data-self-test="${i}" data-answer="yes">${escapeHtml(t.selfTestYes)}</button><button type="button" data-self-test="${i}" data-answer="no">${escapeHtml(t.selfTestNo)}</button></span></li>`).join('')}</ol>
+                <div class="self-test-result" id="self-test-result" role="status"></div>
+            </section>` : '';
+        document.getElementById('newcomer-body').innerHTML = `
+            <p class="newcomer-intro">${escapeHtml(t.newcomerIntro)}</p>
+            ${(t.newcomerSections || []).map(section => `<section class="newcomer-block"><h3>${escapeHtml(section.title)}</h3><p>${escapeHtml(section.text)}</p></section>`).join('')}
+            ${selfTest}
+            <section class="newcomer-block newcomer-next">
+                <h3>${escapeHtml(t.newcomerNextTitle)}</h3>
+                <div class="newcomer-buttons">
+                    <a class="feature-primary newcomer-btn" href="tel:+77072080553" data-sos="ru">📞 ${escapeHtml(t.newcomerCall)} · RU</a>
+                    <a class="feature-primary newcomer-btn" href="tel:+77074337408" data-sos="kz">📞 ${escapeHtml(t.newcomerCall)} · KZ</a>
+                    <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="today">${escapeHtml(t.newcomerFindToday)}</button>
+                    <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="online">${escapeHtml(t.newcomerOnline)}</button>
+                </div>
+            </section>`;
+    }
+
+    function renderRelatives() {
+        const t = ft2();
+        document.getElementById('relatives-kicker').textContent = t.relativesKicker || '';
+        document.getElementById('relatives-title').textContent = t.relativesTitle || '';
+        const wa = String(ALANON.whatsapp || '').replace(/\D/g, '');
+        document.getElementById('relatives-body').innerHTML = `
+            <p class="newcomer-intro">${escapeHtml(t.relativesText)}</p>
+            <section class="newcomer-block alanon-card">
+                <h3>${escapeHtml(t.alanonOffice)}</h3>
+                <div class="newcomer-buttons">
+                    ${wa ? `<a class="feature-primary newcomer-btn" href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer" data-track="alanon_whatsapp">💬 ${escapeHtml(t.alanonWhatsapp)} · ${escapeHtml(ALANON.whatsapp)}</a>` : ''}
+                    ${ALANON.phone ? `<a class="feature-primary newcomer-btn" href="${telHref(ALANON.phone)}" data-track="alanon_call">📞 ${escapeHtml(t.alanonCall)} · ${escapeHtml(ALANON.phone)}</a>` : ''}
+                    ${ALANON.email ? `<a class="feature-secondary newcomer-btn" href="mailto:${escapeHtml(ALANON.email)}" data-track="alanon_email">✉️ ${escapeHtml(ALANON.email)}</a>` : ''}
+                    ${ALANON.site ? `<a class="feature-secondary newcomer-btn" href="${escapeHtml(ALANON.site)}" target="_blank" rel="noopener noreferrer" data-track="alanon_site">🌐 ${escapeHtml(t.alanonSite)}</a>` : ''}
+                </div>
+            </section>
+            <section class="newcomer-block">
+                <p>${escapeHtml(t.relativesOpenMeeting)}</p>
+                <button type="button" class="feature-secondary newcomer-btn" data-newcomer-go="groups">${escapeHtml(t.relativesFindOpen)}</button>
+            </section>`;
+    }
+
+    function openNewcomer() { renderNewcomer(); openFeatureModal('newcomer-modal'); trackEvent('open_newcomer', 'home'); }
+    function openRelatives() { renderRelatives(); openFeatureModal('relatives-modal'); trackEvent('open_relatives', 'home'); }
+
+    function handleNewcomerClick(event) {
+        const go = event.target.closest('[data-newcomer-go]');
+        if (go) {
+            const target = go.dataset.newcomerGo;
+            closeFeatureModal('newcomer-modal'); closeFeatureModal('relatives-modal');
+            goTo('groups');
+            setTimeout(() => {
+                if (target === 'today' && !onlyToday) setGroupFilterMode('today');
+                if (target === 'online' && groupFilterMode !== 'online') setGroupFilterMode('online');
+            }, 0);
+            return;
+        }
+        const answer = event.target.closest('[data-self-test]');
+        if (answer) {
+            answer.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === answer));
+            const list = answer.closest('.self-test-list');
+            const items = list.querySelectorAll('li');
+            const answered = list.querySelectorAll('button.active');
+            if (answered.length === items.length) {
+                const yes = list.querySelectorAll('button.active[data-answer="yes"]').length;
+                document.getElementById('self-test-result').textContent = ft2().selfTestResult(yes);
+            }
+            return;
+        }
+        const sos = event.target.closest('[data-sos]');
+        if (sos) { trackEvent('call', `sos_${sos.dataset.sos}_newcomer`); return; }
+        const tracked = event.target.closest('[data-track]');
+        if (tracked) trackEvent('contact', tracked.dataset.track);
+    }
+
+    // ---------- «Рядом»: сортировка по расстоянию ----------
+    // Местоположение живёт только в памяти этой вкладки: не сохраняется и не отправляется.
+    let userPosition = null;
+    let nearbyStatus = '';
+
+    function distanceKm(a, b) {
+        const rad = x => x * Math.PI / 180;
+        const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2;
+        return 6371 * 2 * Math.asin(Math.sqrt(h));
+    }
+
+    function formatDistance(km) {
+        const t = ft2();
+        if (km < 1) return `${Math.max(50, Math.round(km * 1000 / 50) * 50)} ${t.m}`;
+        return `${km < 10 ? km.toFixed(1).replace('.', curLang === 'en' ? '.' : ',') : Math.round(km)} ${t.km}`;
+    }
+
+    function groupDistance(g) {
+        return userPosition && Array.isArray(g.ll) ? distanceKm(userPosition, g.ll) : null;
+    }
+
+    function requestNearby() {
+        if (userPosition) return true;
+        if (!navigator.geolocation) { nearbyStatus = 'unavailable'; return false; }
+        nearbyStatus = 'locating';
+        navigator.geolocation.getCurrentPosition(position => {
+            userPosition = [position.coords.latitude, position.coords.longitude];
+            nearbyStatus = '';
+            trackEvent('nearby', 'located');
+            if (groupFilterMode === 'nearby') renderGroups();
+        }, error => {
+            nearbyStatus = error && error.code === 1 ? 'denied' : 'unavailable';
+            trackEvent('nearby', nearbyStatus);
+            if (groupFilterMode === 'nearby') renderGroups();
+        }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 10 * 60 * 1000 });
+        return false;
+    }
+
+    function nearbyBannerHtml(list) {
+        const t = ft2();
+        if (nearbyStatus === 'locating') return `<div class="card nearby-banner"><span class="nearby-spinner" aria-hidden="true"></span>${escapeHtml(t.nearbyLocating)}</div>`;
+        if (nearbyStatus === 'denied' || nearbyStatus === 'unavailable') return `<div class="card nearby-banner warn">${escapeHtml(nearbyStatus === 'denied' ? t.nearbyDenied : t.nearbyUnavailable)}</div>`;
+        if (!userPosition) return '';
+        const known = list.filter(g => Array.isArray(g.ll)).length;
+        return `<div class="card nearby-banner">${escapeHtml(t.nearbyNote(known, list.length))}<div class="nearby-privacy">${escapeHtml(t.nearbyPrivacy)}</div></div>`;
+    }
+
+    function sortByDistance(list) {
+        if (!userPosition) return list;
+        return list.map((g, index) => ({ g, index, d: groupDistance(g) }))
+            .sort((a, b) => (a.d === null) - (b.d === null) || (a.d ?? 0) - (b.d ?? 0) || a.index - b.index)
+            .map(item => item.g);
+    }
+
+    function distanceChipHtml(g) {
+        if (groupFilterMode !== 'nearby') return '';
+        const d = groupDistance(g);
+        return d === null ? '' : `<span class="format-chip distance-chip">📍 ${escapeHtml(formatDistance(d))}</span>`;
+    }
+
+    // ---------- PIN-код и вход по отпечатку ----------
+    const PIN_KEY = 'aa_pin_v1';
+    const PIN_BIO_KEY = 'aa_pin_bio_v1';
+    const PRIVATE_ACCORDIONS = ['btn-tr-head', 'btn-nt-head', 'btn-journal-head'];
+    let privacyUnlocked = false;
+    let hiddenAt = 0;
+    let pinFlow = null; // { mode: 'set'|'repeat'|'unlock', first, onSuccess }
+    let pinEntry = '';
+
+    const hasPin = () => { try { return Boolean(JSON.parse(localStorage.getItem(PIN_KEY) || 'null')?.hash); } catch (e) { return false; } };
+    const isLocked = () => hasPin() && !privacyUnlocked;
+
+    async function hashPin(pin, salt) {
+        const bytes = new TextEncoder().encode(`${salt}:${pin}`);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    const randomHex = n => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b => b.toString(16).padStart(2, '0')).join('');
+    const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const fromB64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+
+    async function bioAvailable() {
+        try { return Boolean(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+    }
+
+    async function enableBio() {
+        try {
+            const credential = await navigator.credentials.create({ publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                rp: { name: 'Личные данные' },
+                user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'personal', displayName: 'Личные данные' },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+                timeout: 60000
+            } });
+            if (!credential) throw new Error('no credential');
+            localStorage.setItem(PIN_BIO_KEY, toB64(credential.rawId));
+            return true;
+        } catch (e) {
+            showPrivacyToast(ft2().pinBioFailed);
+            return false;
+        }
+    }
+
+    async function unlockWithBio() {
+        const id = localStorage.getItem(PIN_BIO_KEY);
+        if (!id) return false;
+        try {
+            const assertion = await navigator.credentials.get({ publicKey: {
+                challenge: crypto.getRandomValues(new Uint8Array(32)),
+                allowCredentials: [{ type: 'public-key', id: fromB64(id) }],
+                userVerification: 'required', timeout: 60000
+            } });
+            return Boolean(assertion);
+        } catch (e) { return false; }
+    }
+
+    function showPrivacyToast(text) {
+        let toast = document.getElementById('privacy-toast');
+        if (!toast) { toast = document.createElement('div'); toast.id = 'privacy-toast'; toast.className = 'privacy-toast'; toast.setAttribute('role', 'status'); document.body.appendChild(toast); }
+        toast.textContent = text; toast.classList.add('show');
+        clearTimeout(showPrivacyToast.timer);
+        showPrivacyToast.timer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    function renderPinPad() {
+        const keys = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
+        document.getElementById('pin-pad').innerHTML = keys.map(k => k === '' ? '<span></span>' : `<button type="button" class="pin-key" data-pin-key="${k}" aria-label="${k === '⌫' ? 'Удалить' : k}">${k}</button>`).join('');
+    }
+
+    function updatePinDots() {
+        document.querySelectorAll('#pin-dots span').forEach((dot, i) => dot.classList.toggle('filled', i < pinEntry.length));
+    }
+
+    async function openPin(mode, onSuccess) {
+        const t = ft2();
+        pinFlow = { mode, onSuccess, first: '' };
+        pinEntry = '';
+        renderPinPad(); updatePinDots();
+        document.getElementById('pin-title').textContent = mode === 'unlock' ? t.pinEnterTitle : t.pinSetTitle;
+        document.getElementById('pin-error').textContent = mode === 'unlock' ? '' : t.pinHint;
+        document.getElementById('pin-reset').hidden = true;
+        document.getElementById('pin-pad').hidden = false;
+        const bio = document.getElementById('pin-bio');
+        const showBio = mode === 'unlock' && localStorage.getItem(PIN_BIO_KEY) && await bioAvailable();
+        bio.hidden = !showBio; bio.textContent = t.pinUseBio;
+        const forgot = document.getElementById('pin-forgot');
+        forgot.hidden = mode !== 'unlock'; forgot.textContent = t.pinForgot;
+        openFeatureModal('pin-modal');
+        if (showBio) setTimeout(tryBioUnlock, 250);
+    }
+
+    async function tryBioUnlock() {
+        if (await unlockWithBio()) finishUnlock();
+    }
+
+    function finishUnlock() {
+        privacyUnlocked = true;
+        const done = pinFlow?.onSuccess;
+        pinFlow = null;
+        closeFeatureModal('pin-modal');
+        applyPrivacyState();
+        if (typeof done === 'function') done();
+    }
+
+    async function handlePinDigit(key) {
+        if (!pinFlow) return;
+        if (key === '⌫') { pinEntry = pinEntry.slice(0, -1); updatePinDots(); return; }
+        if (pinEntry.length >= 4) return;
+        pinEntry += key; updatePinDots();
+        if (pinEntry.length < 4) return;
+        const t = ft2();
+        const value = pinEntry;
+        await new Promise(r => setTimeout(r, 120));
+        pinEntry = ''; updatePinDots();
+        if (pinFlow.mode === 'set') {
+            pinFlow.first = value; pinFlow.mode = 'repeat';
+            document.getElementById('pin-title').textContent = t.pinRepeatTitle;
+            document.getElementById('pin-error').textContent = '';
+        } else if (pinFlow.mode === 'repeat') {
+            if (value !== pinFlow.first) {
+                pinFlow.mode = 'set'; pinFlow.first = '';
+                document.getElementById('pin-title').textContent = t.pinSetTitle;
+                document.getElementById('pin-error').textContent = t.pinMismatch;
+                return;
+            }
+            const salt = randomHex(16);
+            localStorage.setItem(PIN_KEY, JSON.stringify({ salt, hash: await hashPin(value, salt) }));
+            localStorage.removeItem(PIN_BIO_KEY);
+            trackEvent('privacy', 'pin_set');
+            showPrivacyToast(t.pinSaved);
+            finishUnlock();
+        } else if (pinFlow.mode === 'unlock') {
+            const stored = JSON.parse(localStorage.getItem(PIN_KEY) || 'null');
+            if (stored && await hashPin(value, stored.salt) === stored.hash) finishUnlock();
+            else {
+                document.getElementById('pin-error').textContent = t.pinWrong;
+                const dots = document.getElementById('pin-dots');
+                dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
+            }
+        }
+    }
+
+    function showPinReset(show) {
+        const t = ft2();
+        document.getElementById('pin-reset').hidden = !show;
+        document.getElementById('pin-pad').hidden = show;
+        document.getElementById('pin-reset-title').textContent = t.pinResetTitle;
+        document.getElementById('pin-reset-text').textContent = t.pinResetText;
+        document.getElementById('pin-reset-confirm').textContent = t.pinResetConfirm;
+        document.getElementById('pin-reset-cancel').textContent = t.pinCancel;
+    }
+
+    function resetPinAndPersonalData() {
+        Object.keys(localStorage).forEach(key => {
+            if (/^aa_(sober|sober_v3|user_notes|journal_v1|pin_v1|pin_bio_v1|trust_[np]_\d+)$/.test(key)) localStorage.removeItem(key);
+        });
+        document.getElementById('date-input').value = '';
+        document.getElementById('user-notes').value = '';
+        document.querySelectorAll('[id^="tr-n-"],[id^="tr-p-"]').forEach(input => { input.value = ''; });
+        updateDate('');
+        privacyUnlocked = false;
+        pinFlow = null;
+        closeFeatureModal('pin-modal');
+        trackEvent('privacy', 'pin_reset');
+        applyPrivacyState();
+        renderJournalHistory();
+        showPrivacyToast(ft2().pinRemoved);
+    }
+
+    function lockPrivacy() {
+        if (!hasPin()) return;
+        privacyUnlocked = false;
+        PRIVATE_ACCORDIONS.forEach(id => {
+            const button = document.getElementById(id);
+            const target = button?.getAttribute('data-acc-target');
+            const content = target && document.getElementById(target);
+            if (content && content.style.display === 'block') toggleAcc(target, button);
+        });
+        applyPrivacyState();
+    }
+
+    function applyPrivacyState() {
+        const t = ft2();
+        const locked = isLocked();
+        const card = document.querySelector('.counter-card');
+        card?.classList.toggle('is-locked', locked);
+        const lock = document.getElementById('counter-lock');
+        if (lock) {
+            lock.hidden = !locked;
+            document.getElementById('counter-lock-title').textContent = t.pinLockedCounter;
+            document.getElementById('counter-lock-tap').textContent = t.pinLockedTap;
+        }
+        PRIVATE_ACCORDIONS.forEach(id => document.getElementById(id)?.classList.toggle('is-locked', locked));
+        renderAnniversary();
+        renderPrivacySettings();
+    }
+
+    async function renderPrivacySettings() {
+        const t = ft2();
+        const box = document.getElementById('privacy-actions');
+        if (!box) return;
+        document.getElementById('privacy-title').textContent = t.privacyTitle;
+        document.getElementById('privacy-note').textContent = t.privacyNote;
+        if (!hasPin()) {
+            box.innerHTML = `<button type="button" class="backup-btn" data-privacy="enable">🔒 ${escapeHtml(t.pinEnable)}</button>`;
+            return;
+        }
+        const bioOn = Boolean(localStorage.getItem(PIN_BIO_KEY));
+        const canBio = !bioOn && await bioAvailable();
+        box.innerHTML = [
+            `<button type="button" class="backup-btn" data-privacy="change">${escapeHtml(t.pinChange)}</button>`,
+            `<button type="button" class="backup-btn" data-privacy="disable">${escapeHtml(t.pinDisable)}</button>`,
+            canBio ? `<button type="button" class="backup-btn" data-privacy="bio">👆 ${escapeHtml(t.pinBioEnable)}</button>` : '',
+            bioOn ? `<div class="privacy-bio-on">✓ ${escapeHtml(t.pinBioOn)}</div>` : ''
+        ].join('');
+    }
+
+    function requireUnlock(action) {
+        if (!isLocked()) { action(); return; }
+        openPin('unlock', action);
+    }
+
+    function handlePrivacyAction(kind) {
+        if (kind === 'enable') openPin('set');
+        if (kind === 'change') requireUnlock(() => openPin('set'));
+        if (kind === 'disable') requireUnlock(() => {
+            localStorage.removeItem(PIN_KEY); localStorage.removeItem(PIN_BIO_KEY);
+            trackEvent('privacy', 'pin_off');
+            showPrivacyToast(ft2().pinRemoved);
+            applyPrivacyState();
+        });
+        if (kind === 'bio') requireUnlock(async () => { if (await enableBio()) { trackEvent('privacy', 'bio_on'); renderPrivacySettings(); } });
+    }
+
+    // ---------- Вечерний итог дня (10-й шаг) ----------
+    const JOURNAL_KEY = 'aa_journal_v1';
+    const getJournal = () => { try { const list = JSON.parse(localStorage.getItem(JOURNAL_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (e) { return []; } };
+    const localDateKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+    function renderJournalForm() {
+        const t = ft2();
+        document.getElementById('journal-head-text').textContent = String(t.journalHead || '').toUpperCase();
+        document.getElementById('journal-intro').textContent = t.journalIntro;
+        const today = getJournal().find(entry => entry.date === localDateKey());
+        document.getElementById('journal-form').innerHTML = (t.journalQuestions || []).map((q, i) => `
+            <label class="journal-question"><span>${escapeHtml(q)}</span><textarea class="notes-area journal-answer" data-journal-q="${i}" rows="2">${escapeHtml(today?.answers?.[i] || '')}</textarea></label>`).join('');
+        document.getElementById('journal-save').textContent = t.journalSave;
+        document.getElementById('journal-reminder-title').textContent = t.journalReminder;
+        document.getElementById('journal-reminder-note').textContent = t.journalReminderNote;
+        document.getElementById('journal-reminder-time-label').textContent = t.journalReminderTime;
+        document.getElementById('journal-reminder-add').textContent = t.journalReminderAdd;
+        document.getElementById('journal-history-title').textContent = t.journalHistory;
+        renderJournalHistory();
+    }
+
+    function renderJournalHistory() {
+        const t = ft2();
+        const box = document.getElementById('journal-history');
+        if (!box) return;
+        const entries = getJournal().filter(entry => entry.date !== localDateKey()).slice(0, 30);
+        if (!entries.length) { box.innerHTML = `<p class="newcomer-muted">${escapeHtml(t.journalEmpty)}</p>`; return; }
+        box.innerHTML = entries.map(entry => {
+            const date = new Date(`${entry.date}T12:00:00`).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long', weekday: 'short' });
+            const body = (entry.answers || []).map((a, i) => a ? `<p><strong>${escapeHtml((t.journalQuestions || [])[i] || '')}</strong><br>${escapeHtml(a)}</p>` : '').join('');
+            return `<details class="journal-entry"><summary>${escapeHtml(date)}</summary>${body}<button type="button" class="pin-link" data-journal-delete="${escapeHtml(entry.date)}">${escapeHtml(t.journalDelete)}</button></details>`;
+        }).join('');
+    }
+
+    function saveJournal() {
+        const answers = Array.from(document.querySelectorAll('[data-journal-q]')).map(el => el.value.trim());
+        const list = getJournal().filter(entry => entry.date !== localDateKey());
+        if (answers.some(Boolean)) list.unshift({ date: localDateKey(), answers, savedAt: Date.now() });
+        localStorage.setItem(JOURNAL_KEY, JSON.stringify(list.slice(0, 365)));
+        const status = document.getElementById('journal-status');
+        status.textContent = `✓ ${ft2().journalSaved}`;
+        setTimeout(() => { status.textContent = ''; }, 2500);
+        trackEvent('journal', 'saved');
+        renderJournalHistory();
+    }
+
+    function downloadReviewReminder() {
+        const t = ft2();
+        const [hh, mm] = (document.getElementById('journal-reminder-time').value || '21:30').split(':').map(Number);
+        const start = new Date(); start.setHours(hh || 21, mm || 0, 0, 0);
+        if (start < new Date()) start.setDate(start.getDate() + 1);
+        const pad = n => String(n).padStart(2, '0');
+        const local = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+        const end = new Date(start.getTime() + 10 * 60000);
+        // Нейтральное название без слова «АА» — на случай, если календарь видят другие.
+        const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AA Kazakhstan//Review//RU', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+            `UID:${Date.now()}-review@aa-kazakhstan`, `DTSTAMP:${icsDate(new Date())}`, `DTSTART:${local(start)}`, `DTEND:${local(end)}`,
+            'RRULE:FREQ=DAILY', `SUMMARY:${icsEscape(t.journalReminderEvent)}`, `DESCRIPTION:${icsEscape(t.journalReminderEventText)}`,
+            'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEscape(t.journalReminderEvent)}`, 'TRIGGER:PT0M', 'END:VALARM',
+            'END:VEVENT', 'END:VCALENDAR'];
+        const blob = new Blob([lines.map(foldCalendarLine).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'daily-review.ics'; link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        trackEvent('journal', 'reminder_added');
+    }
+
+    // ---------- Годовщины ----------
+    function getTodayMilestone(dateValue, now = new Date()) {
+        if (!dateValue) return null;
+        const start = new Date(`${dateValue}T00:00:00`);
+        if (Number.isNaN(start.getTime()) || start > now) return null;
+        const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+        if (months <= 0) return null;
+        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const sameDay = now.getDate() === start.getDate() || (start.getDate() > lastDay && now.getDate() === lastDay);
+        if (!sameDay) return null;
+        if (months < 12) return { value: months, unit: 'months' };
+        if (months % 12 === 0) return { value: months / 12, unit: 'years' };
+        return null;
+    }
+
+    function milestoneLabel(m) {
+        const t = ft2();
+        const forms = m.unit === 'years' ? t.years : t.months;
+        return `${m.value} ${plural(m.value, forms)}`;
+    }
+
+    function renderAnniversary() {
+        const card = document.getElementById('anniversary-card');
+        if (!card) return;
+        const t = ft2();
+        const date = getSavedSoberDate();
+        const m = getTodayMilestone(date);
+        const seenKey = `aa_anniversary_seen_${localDateKey()}`;
+        Object.keys(localStorage).forEach(key => { if (key.startsWith('aa_anniversary_seen_') && key !== seenKey) localStorage.removeItem(key); });
+        if (!m || isLocked() || localStorage.getItem(seenKey)) { card.hidden = true; card.innerHTML = ''; return; }
+        card.hidden = false;
+        card.innerHTML = `
+            <div class="anniversary-confetti" aria-hidden="true">✨</div>
+            <div class="feature-kicker">${escapeHtml(t.anniversaryKicker)}</div>
+            <div class="anniversary-title">${escapeHtml(t.anniversaryTitle(milestoneLabel(m)))}</div>
+            <p class="anniversary-text">${escapeHtml(t.anniversaryText)}</p>
+            <div class="anniversary-actions">
+                <button type="button" class="feature-primary" data-anniversary="share">${escapeHtml(t.anniversaryShare)}</button>
+                <button type="button" class="feature-secondary" data-anniversary="close">${escapeHtml(t.anniversaryClose)}</button>
+            </div>`;
+    }
+
+    function drawAnniversaryImage(m) {
+        const t = ft2();
+        const size = 1080;
+        const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, size, size);
+        bg.addColorStop(0, '#0d1620'); bg.addColorStop(1, '#1c2a37');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
+        const glow = ctx.createRadialGradient(size / 2, size / 2, 60, size / 2, size / 2, 520);
+        glow.addColorStop(0, 'rgba(242,190,45,.22)'); glow.addColorStop(1, 'rgba(242,190,45,0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = '#f2be2d'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(size / 2, size / 2 + 10, 300, 0, Math.PI * 2); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#f6f1e3';
+        ctx.font = '600 54px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.fillText(t.anniversaryImageTop, size / 2, 150);
+        ctx.fillStyle = '#f2be2d';
+        ctx.font = '900 260px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.fillText(String(m.value), size / 2, size / 2 + 80);
+        ctx.fillStyle = '#f6f1e3';
+        ctx.font = '800 76px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+        ctx.fillText(plural(m.value, m.unit === 'years' ? t.years : t.months), size / 2, size / 2 + 190);
+        ctx.fillStyle = 'rgba(246,241,227,.75)';
+        ctx.font = 'italic 500 50px Georgia, serif';
+        ctx.fillText(t.anniversaryImageLine, size / 2, size - 120);
+        return canvas;
+    }
+
+    async function shareAnniversary() {
+        const m = getTodayMilestone(getSavedSoberDate());
+        if (!m) return;
+        const canvas = drawAnniversaryImage(m);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) return;
+        const file = new File([blob], 'milestone.png', { type: 'image/png' });
+        trackEvent('anniversary', `share_${m.unit}`);
+        try {
+            if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'milestone.png'; link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    // ---------- Подключение ----------
+    function applyFeatureTexts() {
+        const t = ft2();
+        const set = (id, value) => { const el = document.getElementById(id); if (el && value) el.textContent = value; };
+        set('newcomer-tile-text', t.newcomerTile);
+        set('relatives-tile-text', t.relativesTile);
+        set('group-filter-nearby', t.filterNearby);
+        set('group-filter-women', t.filterWomen);
+        set('group-filter-kazakh', t.filterKazakh);
+        ['newcomer-close', 'relatives-close', 'pin-close'].forEach(id => document.getElementById(id)?.setAttribute('aria-label', i18n[curLang].closeAction || 'Закрыть'));
+        renderJournalForm();
+        applyPrivacyState();
+        if (document.getElementById('newcomer-modal')?.classList.contains('open')) renderNewcomer();
+        if (document.getElementById('relatives-modal')?.classList.contains('open')) renderRelatives();
+    }
+
+    function initNewFeatures() {
+        document.getElementById('open-newcomer')?.addEventListener('click', openNewcomer);
+        document.getElementById('open-relatives')?.addEventListener('click', openRelatives);
+        ['newcomer', 'relatives', 'pin'].forEach(name => document.getElementById(`${name}-close`)?.addEventListener('click', () => { if (name === 'pin') pinFlow = null; closeFeatureModal(`${name}-modal`); }));
+        document.getElementById('newcomer-body')?.addEventListener('click', handleNewcomerClick);
+        document.getElementById('relatives-body')?.addEventListener('click', handleNewcomerClick);
+        document.getElementById('pin-pad')?.addEventListener('click', event => { const key = event.target.closest('[data-pin-key]'); if (key) handlePinDigit(key.dataset.pinKey); });
+        document.addEventListener('keydown', event => {
+            if (!document.getElementById('pin-modal')?.classList.contains('open')) return;
+            if (/^\d$/.test(event.key)) handlePinDigit(event.key);
+            if (event.key === 'Backspace') handlePinDigit('⌫');
+        });
+        document.getElementById('pin-bio')?.addEventListener('click', tryBioUnlock);
+        document.getElementById('pin-forgot')?.addEventListener('click', () => showPinReset(true));
+        document.getElementById('pin-reset-cancel')?.addEventListener('click', () => showPinReset(false));
+        document.getElementById('pin-reset-confirm')?.addEventListener('click', resetPinAndPersonalData);
+        document.getElementById('privacy-actions')?.addEventListener('click', event => { const b = event.target.closest('[data-privacy]'); if (b) handlePrivacyAction(b.dataset.privacy); });
+        document.getElementById('counter-lock')?.addEventListener('click', () => openPin('unlock'));
+        // Личные разделы «Мой путь» и резервная копия открываются только после PIN-кода.
+        document.addEventListener('click', event => {
+            const guarded = event.target.closest(PRIVATE_ACCORDIONS.map(id => `#${id}`).concat('#export-data').join(','));
+            if (!guarded || !isLocked()) return;
+            event.preventDefault(); event.stopImmediatePropagation();
+            openPin('unlock', () => guarded.click());
+        }, true);
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) hiddenAt = Date.now();
+            else if (hiddenAt && Date.now() - hiddenAt > 60000) lockPrivacy();
+        });
+        document.getElementById('journal-save')?.addEventListener('click', saveJournal);
+        document.getElementById('journal-reminder-add')?.addEventListener('click', downloadReviewReminder);
+        document.getElementById('journal-history')?.addEventListener('click', event => {
+            const del = event.target.closest('[data-journal-delete]');
+            if (!del) return;
+            localStorage.setItem(JOURNAL_KEY, JSON.stringify(getJournal().filter(entry => entry.date !== del.dataset.journalDelete)));
+            renderJournalHistory();
+        });
+        document.getElementById('anniversary-card')?.addEventListener('click', event => {
+            const b = event.target.closest('[data-anniversary]');
+            if (!b) return;
+            if (b.dataset.anniversary === 'share') shareAnniversary();
+            else { localStorage.setItem(`aa_anniversary_seen_${localDateKey()}`, '1'); renderAnniversary(); }
+        });
+        applyFeatureTexts();
     }
 
     window.addEventListener('online', () => {

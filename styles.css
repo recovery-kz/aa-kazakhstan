@@ -1444,3 +1444,97 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
 .group-quick-filters { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .group-quick-filter { font-size:13px; min-height:44px; padding:0 6px; line-height:1.2; text-align:center; }
 .lang-btn { display:inline-flex; align-items:center; justify-content:center; }
+
+/* ===== 2026-12: новички, родственники, «Рядом», PIN, итог дня, годовщины ===== */
+.group-quick-filters { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.group-quick-filter { font-size:12.5px; padding:0 4px; }
+
+/* Главная: «Я здесь впервые» / «Я родственник» */
+.newcomer-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:0 0 15px; }
+.newcomer-tile { display:flex; align-items:center; gap:10px; min-height:58px; padding:12px; border-radius:16px; border:1px solid var(--border); background:var(--card-bg); color:var(--text-main); font:inherit; font-size:14px; font-weight:800; line-height:1.25; text-align:left; cursor:pointer; }
+.newcomer-tile:active { transform:translateY(1px); }
+.newcomer-icon { flex:0 0 auto; width:34px; height:34px; border-radius:11px; display:grid; place-items:center; background:rgba(242,190,45,.14); }
+.newcomer-icon svg { width:20px; height:20px; fill:none; stroke:var(--accent); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Окна «Я здесь впервые» и «Я родственник» */
+.newcomer-sheet { max-height:92vh; }
+.newcomer-intro { margin:0 0 16px; color:var(--text-main); font-size:15px; line-height:1.55; }
+.newcomer-block { padding:14px 0; border-top:1px solid var(--border); }
+.newcomer-block h3 { margin:0 0 6px; color:var(--text-main); font-size:16px; font-weight:850; }
+.newcomer-block p { margin:0; color:var(--text-sub); font-size:14px; line-height:1.55; }
+.newcomer-muted { color:var(--text-sub); font-size:13px; line-height:1.5; margin:0 0 10px; }
+.newcomer-buttons { display:grid; gap:9px; margin-top:10px; }
+.newcomer-btn { display:flex; align-items:center; justify-content:center; min-height:48px; text-decoration:none; text-align:center; width:100%; box-sizing:border-box; }
+.alanon-card h3 { font-size:15px; }
+.self-test-list { margin:10px 0 0; padding-left:20px; display:grid; gap:12px; color:var(--text-main); font-size:14px; line-height:1.45; }
+.self-test-list li span:first-child { display:block; margin-bottom:6px; }
+.self-test-answers { display:flex; gap:8px; }
+.self-test-answers button { min-width:70px; min-height:38px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--text-main); font:inherit; font-weight:800; cursor:pointer; }
+.self-test-answers button.active { background:var(--accent); border-color:var(--accent); color:#111317; }
+.self-test-result { margin-top:12px; color:var(--text-main); font-weight:700; line-height:1.5; }
+
+/* «Рядом» */
+.nearby-banner { display:flex; flex-direction:column; gap:4px; padding:12px 14px; font-size:13px; line-height:1.45; color:var(--text-sub); }
+.nearby-banner.warn { color:var(--text-main); border-color:var(--accent); }
+.nearby-privacy { font-size:12px; opacity:.8; }
+.nearby-spinner { display:inline-block; width:14px; height:14px; margin-right:8px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:nearbySpin .8s linear infinite; vertical-align:-2px; }
+@keyframes nearbySpin { to { transform:rotate(360deg); } }
+.distance-chip { border-color:var(--accent) !important; color:var(--accent) !important; font-weight:850; }
+
+/* PIN-код */
+.pin-sheet { text-align:center; max-width:360px; }
+.pin-sheet .feature-title { margin-right:0; margin-left:0; }
+.pin-dots { display:flex; justify-content:center; gap:16px; margin:8px 0 6px; }
+.pin-dots span { width:16px; height:16px; border-radius:50%; border:2px solid var(--accent); transition:background .12s ease; }
+.pin-dots span.filled { background:var(--accent); }
+.pin-dots.shake { animation:pinShake .32s ease; }
+@keyframes pinShake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+.pin-error { min-height:20px; color:var(--text-sub); font-size:13px; margin-bottom:6px; }
+.pin-pad { display:grid; grid-template-columns:repeat(3,72px); justify-content:center; gap:12px; margin:6px 0 10px; }
+.pin-key { width:72px; height:72px; border-radius:50%; border:1px solid var(--border); background:transparent; color:var(--text-main); font:inherit; font-size:26px; font-weight:700; cursor:pointer; }
+.pin-key:active { background:rgba(242,190,45,.18); }
+.pin-links { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.pin-link { background:none; border:0; color:var(--accent); font:inherit; font-size:14px; font-weight:800; min-height:40px; cursor:pointer; padding:0 8px; }
+.pin-link[hidden] { display:none; }
+.pin-reset { text-align:left; padding-top:6px; }
+.pin-reset-title { font-weight:900; font-size:17px; color:var(--text-main); margin-bottom:6px; }
+.pin-reset-confirm { width:100%; min-height:48px; margin-bottom:8px; border-radius:13px; border:0; background:#c0392b; color:#fff; font:inherit; font-weight:850; cursor:pointer; }
+.pin-reset .feature-secondary { width:100%; }
+.counter-lock { display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; padding:18px 10px; border:1px dashed var(--border); border-radius:14px; background:transparent; color:var(--text-main); font:inherit; cursor:pointer; }
+.counter-lock[hidden] { display:none; }
+.counter-lock-icon { font-size:26px; }
+.counter-lock-title { font-weight:850; font-size:15px; }
+.counter-lock-tap { font-size:12.5px; color:var(--text-sub); }
+.counter-card.is-locked .counter-stats,
+.counter-card.is-locked .counter-empty,
+.counter-card.is-locked .counter-date-row { display:none !important; }
+.acc-btn.is-locked .acc-btn-title::after { content:' 🔒'; }
+.privacy-setting { padding:6px 0 14px; border-top:1px solid var(--border); }
+.privacy-note { margin:4px 0 10px; color:var(--text-sub); font-size:13px; line-height:1.5; }
+.privacy-actions { display:grid; gap:8px; }
+.privacy-bio-on { color:var(--text-sub); font-size:13px; font-weight:700; }
+.privacy-toast { position:fixed; left:50%; bottom:96px; transform:translate(-50%,20px); opacity:0; z-index:4000; padding:11px 16px; border-radius:12px; background:#111317; color:#fff; font-size:14px; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,.35); transition:opacity .2s ease, transform .2s ease; pointer-events:none; max-width:86vw; text-align:center; }
+.privacy-toast.show { opacity:1; transform:translate(-50%,0); }
+
+/* Вечерний итог дня */
+.journal-intro { margin:4px 0 12px; color:var(--text-sub); font-size:13px; line-height:1.5; }
+.journal-question { display:block; margin-bottom:12px; }
+.journal-question span { display:block; margin-bottom:6px; color:var(--text-main); font-size:14px; font-weight:750; }
+.journal-answer { min-height:64px; }
+.journal-status { min-height:22px; margin:6px 0; color:var(--accent); font-weight:800; font-size:13px; text-align:center; }
+.journal-reminder { margin:8px 0 14px; padding:12px; border:1px solid var(--border); border-radius:14px; }
+.journal-subtitle { color:var(--text-main); font-size:14px; font-weight:850; margin:4px 0 6px; }
+.journal-reminder-note { margin:0 0 10px; color:var(--text-sub); font-size:12.5px; line-height:1.45; }
+.journal-reminder-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; color:var(--text-sub); font-size:13px; }
+.journal-reminder-row input[type="time"] { min-height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--text-main); font:inherit; }
+.journal-entry { border-top:1px solid var(--border); padding:8px 0; }
+.journal-entry summary { min-height:40px; display:flex; align-items:center; cursor:pointer; color:var(--text-main); font-weight:800; font-size:14px; }
+.journal-entry p { margin:6px 0; color:var(--text-sub); font-size:13.5px; line-height:1.5; }
+
+/* Годовщины */
+.anniversary-card { position:relative; overflow:hidden; text-align:center; padding:20px 16px; border:2px solid var(--accent); background:radial-gradient(circle at 50% 0%, rgba(242,190,45,.20), transparent 70%), var(--card-bg); }
+.anniversary-card[hidden] { display:none; }
+.anniversary-confetti { font-size:30px; }
+.anniversary-title { margin:4px 0 6px; color:var(--text-main); font-size:24px; font-weight:900; }
+.anniversary-text { margin:0 0 14px; color:var(--text-sub); font-size:14px; line-height:1.5; }
+.anniversary-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
