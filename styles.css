@@ -1554,3 +1554,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { 
 .test-result-score { color:var(--text-main); font-size:20px; font-weight:900; margin-bottom:6px; }
 .test-result p { margin:0; color:var(--text-main); font-size:14.5px; line-height:1.55; }
 .test-restart { display:block; margin:4px auto 0; }
+
+/* ===== 2026-12: точечные правки в прежнем виде ===== */
+/* Шапка в одну строку: логотип с названием слева, кнопки справа — ничего не налезает на узких телефонах */
+header { flex-direction: row; justify-content: space-between; align-items: center; gap: 8px; padding-left: 12px; padding-right: 12px; text-align: left; }
+.header-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+header .header-logo { width: 34px; height: 34px; margin: 0; flex: none; }
+header .header-title { margin: 0; font-size: 12px; line-height: 1.15; max-width: 96px; text-align: left; }
+.header-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+header .theme-toggle, header .notification-button { position: relative; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; color: var(--text-main); }
+header .lang-switch { position: static; transform: none; }
+header .lang-btn { min-width: 30px; padding: 0 5px; }
+.ui-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.info-row-icon .ui-icon { width: 18px; height: 18px; color: var(--accent); }
+.notification-icon .ui-icon { color: var(--accent); }
+
+/* Кнопки помощи: «Русский язык» и «Қазақ тілі» в одну строку */
+.sos-priority-block .sos-opt-link { white-space: nowrap; font-size: 14px; gap: 6px; padding: 10px 6px; }
+.sos-priority-block .sos-opt-link .ui-icon { width: 18px; height: 18px; }
+
+/* Фильтры групп — одна прокручиваемая строка вместо сетки */
+.group-quick-filters { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.group-quick-filters::-webkit-scrollbar { display: none; }
+.group-quick-filter { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; white-space: nowrap; font-size: 13px; }
+/* Уведомления: заголовок, текст и время — каждый с новой строки (раньше сливались в одну) */
+.notification-item-title, .notification-item-text, .notification-time { display: block; }
+header .header-title { letter-spacing: .4px; }

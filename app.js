@@ -351,6 +351,20 @@
         }).catch(() => requestedReflectionMonths.delete(month));
     }
 
+    // Линейные иконки вместо эмодзи: на всех телефонах выглядят одинаково.
+    const NOTIFICATION_ICONS = {
+        reflection: '<path d="M12 6.5c-1.8-1.3-4.3-2-7.5-2v13c3.2 0 5.7.7 7.5 2 1.8-1.3 4.3-2 7.5-2v-13c-3.2 0-5.7.7-7.5 2Z"/><path d="M12 6.5v13"/>',
+        news: '<path d="M5 5h11v14H6.5A1.5 1.5 0 0 1 5 17.5Z"/><path d="M16 9h3v8.5a1.5 1.5 0 0 1-3 0M8 9h5M8 12.5h5M8 16h3"/>',
+        today: '<path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Z"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 14.5l2 2 4-4"/>',
+        favorite: '<path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8Z"/>',
+        release: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+        bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'
+    };
+    function notificationIconSvg(item) {
+        const path = NOTIFICATION_ICONS[item.type] || NOTIFICATION_ICONS.bell;
+        return `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
+    }
+
     function renderNotificationCenter() {
         const list = document.getElementById('notification-list');
         if (!list) return;
@@ -361,7 +375,7 @@
             const localized = localizeNotification(item);
             const safeTitle = localized.title || fallbackTitles[item.type] || i18n[curLang].notificationCenter;
             const safeText = localized.text || '';
-            return `<button class="notification-item${item.read ? '' : ' unread'}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-icon">${escapeHtml(item.icon || '🔔')}</span><span><span class="notification-item-title">${item.read ? '' : '<span class="notification-dot"></span>'}${escapeHtml(safeTitle)}</span><span class="notification-item-text">${escapeHtml(safeText)}</span><span class="notification-time">${formatNotificationTime(item.createdAt)}</span></span></button>`;
+            return `<button class="notification-item${item.read ? '' : ' unread'}" type="button" data-notification-id="${escapeHtml(item.id)}"><span class="notification-icon">${notificationIconSvg(item)}</span><span><span class="notification-item-title">${item.read ? '' : '<span class="notification-dot"></span>'}${escapeHtml(safeTitle)}</span><span class="notification-item-text">${escapeHtml(safeText)}</span><span class="notification-time">${formatNotificationTime(item.createdAt)}</span></span></button>`;
         }).join('');
     }
 
@@ -891,7 +905,7 @@
     function toggleTheme() {
         const isDark = document.body.classList.toggle('dark-mode');
         localStorage.setItem('aa_theme', isDark ? 'dark' : 'light');
-        document.getElementById('theme-icon').innerText = isDark ? '☀️' : '🌙';
+        document.getElementById('theme-icon').innerHTML = isDark ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>' : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
         const themeColor = isDark ? '#080A0D' : '#FAF0E6';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor);
         const label=isDark?(curLang==='en'?'Enable light theme':curLang==='kz'?'Ашық тақырыпты қосу':'Включить светлую тему'):(curLang==='en'?'Enable dark theme':curLang==='kz'?'Қараңғы тақырыпты қосу':'Включить тёмную тему');
@@ -1091,9 +1105,11 @@
         document.getElementById('t-kaspi-note').innerText = d.kaspiNote;
         updateFreshnessDisplay();
         document.getElementById('todayFilter').innerText = d.todayBtn;
-        document.getElementById('btn-sos-main').innerText = d.sosMain;
-        document.getElementById('sos-ru-text').innerText = d.sosRu;
-        document.getElementById('sos-kz-text').innerText = d.sosKz;
+        // Тема «Степь»: без эмодзи и без крика заглавными — обычный регистр предложения.
+        const sentenceCase = text => { const clean = String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); const lower = clean.toLocaleLowerCase(lang === 'en' ? 'en' : 'ru'); return lower.charAt(0).toLocaleUpperCase() + lower.slice(1); };
+        document.getElementById('btn-sos-main').innerText = sentenceCase(d.sosMain);
+        document.getElementById('sos-ru-text').innerText = sentenceCase(d.sosRu);
+        document.getElementById('sos-kz-text').innerText = sentenceCase(d.sosKz);
         const homeText = HOME_TEXT[lang] || HOME_TEXT.ru;
         document.getElementById('sos-main-note').innerText = homeText.sosNote;
         document.getElementById('counter-empty-title').innerText = homeText.counterTitle;
@@ -1532,7 +1548,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         const title = arr.length > 1 ? i18n[curLang].phonesLabel : i18n[curLang].phoneLabel;
         return `
             <div class="info-row">
-                <span class="info-row-icon">📞</span>
+                <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L15 13.5l5 2V19a1.5 1.5 0 0 1-1.5 1.5A16 16 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/></svg></span>
                 <div>
                     <div class="muted">${title}</div>
                     <div class="group-phones">${arr.map((phone, index) => `<div>${labels[index] ? `<div class="phone-contact-label">${escapeHtml(curLang === 'en' ? labels[index].replace('Координатор:', 'Coordinator:').replace('КОРГ:', 'Group development:') : curLang === 'kz' ? labels[index].replace('Координатор:', 'Үйлестіруші:').replace('КОРГ:', 'Топтарды дамыту:') : labels[index])}</div>` : ''}<a href="tel:${cleanPhone(phone)}" class="phone-link" data-track="group_phone" data-phone="${escapeHtml(phone)}">${escapeHtml(phone)}</a></div>`).join('')}</div>
@@ -1547,7 +1563,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         const linkHtml = mapLink ? `<br><a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="map_open" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${i18n[curLang].openMap}</a>` : '';
         return `
             <div class="info-row">
-                <span class="info-row-icon">📍</span>
+                <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
                 <div>
                     <div class="muted">${i18n[curLang].addressLabel}</div>
                     <div>${escapeHtml(localizedGroupAddress(g))}${linkHtml}</div>
@@ -1563,7 +1579,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
             const text = g.chat ? i18n[curLang].openChat : i18n[curLang].openZoom;
             html += `
                 <div class="info-row">
-                    <span class="info-row-icon">🌐</span>
+                    <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.6 5.2 3.6 8.5s-1.1 6.2-3.6 8.5c-2.5-2.3-3.6-5.2-3.6-8.5S9.5 5.8 12 3.5Z"/></svg></span>
                     <div>
                         <div class="muted">${label}</div>
                         <a href="${g.a}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}" data-type="${g.chat ? 'chat' : 'zoom'}">${text}</a>
@@ -1574,7 +1590,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         if (g.z) {
             html += `
                 <div class="info-row">
-                    <span class="info-row-icon">💬</span>
+                    <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5A2 2 0 0 1 6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a2 2 0 0 1-1-1.7Z"/></svg></span>
                     <div>
                         <div class="muted">${i18n[curLang].zoomLabel}</div>
                         <a href="${g.z}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}" data-type="zoom_extra">${i18n[curLang].openZoom}</a>
@@ -1740,14 +1756,14 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                     ${todayScheduleHtml(g)}
                     <div class="group-info">
                         ${renderAddress(g)}
-                        <div class="info-row"><span class="info-row-icon">⏰</span><div><div class="muted">${i18n[curLang].scheduleLabel}</div><div>${escapeHtml(localizeSchedule(g.t || i18n[curLang].noSchedule))}</div></div></div>
+                        <div class="info-row"><span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><div class="muted">${i18n[curLang].scheduleLabel}</div><div>${escapeHtml(localizeSchedule(g.t || i18n[curLang].noSchedule))}</div></div></div>
                     </div>
                     <div class="group-actions">${buildGroupActions(g, 'main')}</div>
                     <details class="group-more">
                         <summary>${GROUP_MORE_TEXT[curLang] || GROUP_MORE_TEXT.ru}</summary>
                         <div class="group-info">
                             ${g.p && g.p.length ? renderPhones(g.p, g.pl) : ''}
-                            ${g.note ? `<div class="info-row"><span class="info-row-icon">ℹ️</span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
+                            ${g.note ? `<div class="info-row"><span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></svg></span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
                         </div>
                         <div class="group-actions">${buildGroupActions(g, 'more')}<a class="report-error" href="${buildReportLink(g)}" target="_blank" rel="noopener noreferrer" data-track="report_error" data-group="${escapeHtml(g.n)}">${i18n[curLang].reportError}</a></div>
                     </details>
@@ -1839,11 +1855,11 @@ function closeFirstTimeInfo(fromHistory = false) {
         const shouldDark = savedTheme !== 'light';
         if (shouldDark) {
             document.body.classList.add('dark-mode');
-            document.getElementById('theme-icon').innerText = '☀️';
+            document.getElementById('theme-icon').innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>';
             document.querySelector('meta[name="theme-color"]').setAttribute('content', '#080A0D');
         } else {
             document.body.classList.remove('dark-mode');
-            document.getElementById('theme-icon').innerText = '🌙';
+            document.getElementById('theme-icon').innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
             document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAF0E6');
         }
     }
