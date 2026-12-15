@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'styles.css'
+      - 'theme.css'
       - 'app.js'
       - 'schedule.js'
       - 'tests/**'
