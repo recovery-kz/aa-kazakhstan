@@ -1,0 +1,27 @@
+/* Новогоднее оформление (см. holiday.js). Ничего не перехватывает нажатия. */
+.holiday-layer { position: fixed; inset: 0; z-index: 1500; pointer-events: none; overflow: hidden; }
+.holiday-layer[hidden] { display: none; }
+.holiday-layer * { pointer-events: none; }
+.holiday-snow { position: absolute; inset: 0; }
+
+.holiday-garland { position: absolute; line-height: 0; }
+.holiday-garland svg { display: block; overflow: visible; }
+.holiday-garland-top { top: var(--holiday-top, 60px); left: -10px; }
+.holiday-garland-left { top: calc(var(--holiday-top, 60px) + 16px); left: -3px; }
+.holiday-garland-right { top: calc(var(--holiday-top, 60px) + 16px); right: -3px; transform: scaleX(-1); }
+
+.holiday-bulb ellipse { filter: drop-shadow(0 0 3px var(--bulb)); animation: holiday-twinkle 2.6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes holiday-twinkle {
+  0%, 100% { opacity: 1; }
+  45% { opacity: .35; filter: none; }
+}
+
+.holiday-branch { position: absolute; top: calc(var(--holiday-top, 60px) - 6px); width: 108px; height: 63px; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+.holiday-branch svg { width: 100%; height: 100%; display: block; }
+.holiday-branch-left { left: -8px; }
+.holiday-branch-right { right: -8px; transform: scaleX(-1); }
+
+/* Если на телефоне включено «уменьшение движения» — гирлянды горят ровно */
+@media (prefers-reduced-motion: reduce) {
+  .holiday-bulb ellipse { animation: none; }
+}

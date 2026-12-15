@@ -1264,6 +1264,7 @@
         renderNotificationCenter();
         if (document.getElementById('whats-new-modal').classList.contains('open')) renderWhatsNewContent();
         if (newFeaturesReady) applyFeatureTexts();
+        if (window.AAHoliday) window.AAHoliday.setLang(lang);
     }
 
     function renderPrinciples(lang) {

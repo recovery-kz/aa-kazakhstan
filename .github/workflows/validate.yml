@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'styles.css'
+      - 'holiday.css'
+      - 'holiday.js'
       - 'app.js'
       - 'schedule.js'
       - 'tests/**'
@@ -44,7 +46,7 @@ jobs:
       - run: python scripts/validate-assets.py
       - run: node scripts/validate-language-data.js
       - run: TZ=Asia/Almaty node tests/schedule.test.js && TZ=America/New_York node tests/schedule.test.js && TZ=Pacific/Auckland node tests/schedule.test.js
-      - run: node --check schedule.js && node --check app.js && node --check i18n.js && node --check principles.js && node --check sw.js && node --check features-text.js
+      - run: node --check schedule.js && node --check app.js && node --check i18n.js && node --check principles.js && node --check sw.js && node --check features-text.js && node --check holiday.js
       - run: python -m json.tool groups.json >/dev/null && python -m json.tool books.json >/dev/null && python -m json.tool news.json >/dev/null && python -m json.tool manifest.json >/dev/null && python -m json.tool version.json >/dev/null
       - run: |
           grep -q 'styles.css' index.html
