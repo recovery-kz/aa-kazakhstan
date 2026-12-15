@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v3.7';
+const CACHE_VERSION = 'aa-kaz-v3.8';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -29,6 +29,8 @@ const APP_SHELL = [
   './version.json',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './assets/app-icon-192.png',
+  './assets/app-icon-512.png',
   './assets/aa-logo-splash.png'
 ];
 

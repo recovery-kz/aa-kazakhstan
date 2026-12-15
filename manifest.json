@@ -1,6 +1,6 @@
 {
   "name": "Анонимные Алкоголики Казахстана",
-  "short_name": "АА КАЗ",
+  "short_name": "АА в Казахстане",
   "description": "Мобильное приложение сообщества АА Казахстана",
   "start_url": "./?source=pwa",
   "display": "standalone",
@@ -8,16 +8,28 @@
   "theme_color": "#050607",
   "icons": [
     {
-      "src": "assets/icon-192.png",
+      "src": "assets/app-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "assets/app-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "id": "./",
