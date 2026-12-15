@@ -891,7 +891,7 @@
     function toggleTheme() {
         const isDark = document.body.classList.toggle('dark-mode');
         localStorage.setItem('aa_theme', isDark ? 'dark' : 'light');
-        document.getElementById('theme-icon').innerText = isDark ? '☀️' : '🌙';
+        document.getElementById('theme-icon').innerHTML = isDark ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>' : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
         const themeColor = isDark ? '#080A0D' : '#FAF0E6';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', themeColor);
         const label=isDark?(curLang==='en'?'Enable light theme':curLang==='kz'?'Ашық тақырыпты қосу':'Включить светлую тему'):(curLang==='en'?'Enable dark theme':curLang==='kz'?'Қараңғы тақырыпты қосу':'Включить тёмную тему');
@@ -1091,9 +1091,11 @@
         document.getElementById('t-kaspi-note').innerText = d.kaspiNote;
         updateFreshnessDisplay();
         document.getElementById('todayFilter').innerText = d.todayBtn;
-        document.getElementById('btn-sos-main').innerText = d.sosMain;
-        document.getElementById('sos-ru-text').innerText = d.sosRu;
-        document.getElementById('sos-kz-text').innerText = d.sosKz;
+        // Тема «Степь»: без эмодзи и без крика заглавными — обычный регистр предложения.
+        const sentenceCase = text => { const clean = String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').trim(); const lower = clean.toLocaleLowerCase(lang === 'en' ? 'en' : 'ru'); return lower.charAt(0).toLocaleUpperCase() + lower.slice(1); };
+        document.getElementById('btn-sos-main').innerText = sentenceCase(d.sosMain);
+        document.getElementById('sos-ru-text').innerText = sentenceCase(d.sosRu);
+        document.getElementById('sos-kz-text').innerText = sentenceCase(d.sosKz);
         const homeText = HOME_TEXT[lang] || HOME_TEXT.ru;
         document.getElementById('sos-main-note').innerText = homeText.sosNote;
         document.getElementById('counter-empty-title').innerText = homeText.counterTitle;
@@ -1532,7 +1534,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         const title = arr.length > 1 ? i18n[curLang].phonesLabel : i18n[curLang].phoneLabel;
         return `
             <div class="info-row">
-                <span class="info-row-icon">📞</span>
+                <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3.5l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L15 13.5l5 2V19a1.5 1.5 0 0 1-1.5 1.5A16 16 0 0 1 3.5 5.5 1.5 1.5 0 0 1 5 4Z"/></svg></span>
                 <div>
                     <div class="muted">${title}</div>
                     <div class="group-phones">${arr.map((phone, index) => `<div>${labels[index] ? `<div class="phone-contact-label">${escapeHtml(curLang === 'en' ? labels[index].replace('Координатор:', 'Coordinator:').replace('КОРГ:', 'Group development:') : curLang === 'kz' ? labels[index].replace('Координатор:', 'Үйлестіруші:').replace('КОРГ:', 'Топтарды дамыту:') : labels[index])}</div>` : ''}<a href="tel:${cleanPhone(phone)}" class="phone-link" data-track="group_phone" data-phone="${escapeHtml(phone)}">${escapeHtml(phone)}</a></div>`).join('')}</div>
@@ -1547,7 +1549,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         const linkHtml = mapLink ? `<br><a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="map_open" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${i18n[curLang].openMap}</a>` : '';
         return `
             <div class="info-row">
-                <span class="info-row-icon">📍</span>
+                <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-6 6.5-11a6.5 6.5 0 0 0-13 0c0 5 6.5 11 6.5 11Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
                 <div>
                     <div class="muted">${i18n[curLang].addressLabel}</div>
                     <div>${escapeHtml(localizedGroupAddress(g))}${linkHtml}</div>
@@ -1563,7 +1565,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
             const text = g.chat ? i18n[curLang].openChat : i18n[curLang].openZoom;
             html += `
                 <div class="info-row">
-                    <span class="info-row-icon">🌐</span>
+                    <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.6 5.2 3.6 8.5s-1.1 6.2-3.6 8.5c-2.5-2.3-3.6-5.2-3.6-8.5S9.5 5.8 12 3.5Z"/></svg></span>
                     <div>
                         <div class="muted">${label}</div>
                         <a href="${g.a}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}" data-type="${g.chat ? 'chat' : 'zoom'}">${text}</a>
@@ -1574,7 +1576,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
         if (g.z) {
             html += `
                 <div class="info-row">
-                    <span class="info-row-icon">💬</span>
+                    <span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5A2 2 0 0 1 6.5 4.5h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a2 2 0 0 1-1-1.7Z"/></svg></span>
                     <div>
                         <div class="muted">${i18n[curLang].zoomLabel}</div>
                         <a href="${g.z}" target="_blank" rel="noopener noreferrer" class="inline-link" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}" data-type="zoom_extra">${i18n[curLang].openZoom}</a>
@@ -1740,14 +1742,14 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                     ${todayScheduleHtml(g)}
                     <div class="group-info">
                         ${renderAddress(g)}
-                        <div class="info-row"><span class="info-row-icon">⏰</span><div><div class="muted">${i18n[curLang].scheduleLabel}</div><div>${escapeHtml(localizeSchedule(g.t || i18n[curLang].noSchedule))}</div></div></div>
+                        <div class="info-row"><span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><div class="muted">${i18n[curLang].scheduleLabel}</div><div>${escapeHtml(localizeSchedule(g.t || i18n[curLang].noSchedule))}</div></div></div>
                     </div>
                     <div class="group-actions">${buildGroupActions(g, 'main')}</div>
                     <details class="group-more">
                         <summary>${GROUP_MORE_TEXT[curLang] || GROUP_MORE_TEXT.ru}</summary>
                         <div class="group-info">
                             ${g.p && g.p.length ? renderPhones(g.p, g.pl) : ''}
-                            ${g.note ? `<div class="info-row"><span class="info-row-icon">ℹ️</span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
+                            ${g.note ? `<div class="info-row"><span class="info-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/></svg></span><div>${escapeHtml(localizedGroupNote(g))}</div></div>` : ''}
                         </div>
                         <div class="group-actions">${buildGroupActions(g, 'more')}<a class="report-error" href="${buildReportLink(g)}" target="_blank" rel="noopener noreferrer" data-track="report_error" data-group="${escapeHtml(g.n)}">${i18n[curLang].reportError}</a></div>
                     </details>
@@ -1839,11 +1841,11 @@ function closeFirstTimeInfo(fromHistory = false) {
         const shouldDark = savedTheme !== 'light';
         if (shouldDark) {
             document.body.classList.add('dark-mode');
-            document.getElementById('theme-icon').innerText = '☀️';
+            document.getElementById('theme-icon').innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>';
             document.querySelector('meta[name="theme-color"]').setAttribute('content', '#080A0D');
         } else {
             document.body.classList.remove('dark-mode');
-            document.getElementById('theme-icon').innerText = '🌙';
+            document.getElementById('theme-icon').innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
             document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FAF0E6');
         }
     }
