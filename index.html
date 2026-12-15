@@ -23,6 +23,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
 
     <link rel="stylesheet" href="styles.css?v=3.1-20261215">
+    <link rel="stylesheet" href="holiday.css?v=1">
 <script>
     // Офлайн-режим. Service worker сам НИКОГДА не перезагружает страницу (см. sw.js),
     // поэтому старый цикл перезагрузок повториться не может.
@@ -248,6 +249,7 @@
                         <button type="button" class="notification-small-btn" id="city-setting-open">Изменить</button>
                     </div>
                     <div id="city-setting-current" style="padding:0 0 14px;color:var(--primary);font-weight:850;"></div>
+                    <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="holiday-title">Праздничное оформление</span><span class="notification-setting-note" id="holiday-note">Снег и гирлянды на новогодние праздники</span></span><input class="notification-switch" id="holiday-switch" type="checkbox"></label>
                 </div>
                 <div class="notification-settings" style="padding-top:4px;">
                     <div class="notification-setting-title" id="notifications-head-text" style="padding:0 0 10px;">УВЕДОМЛЕНИЯ</div>
@@ -490,6 +492,7 @@
 <script src="schedule.js?v=3.0" defer></script>
 <script src="features-text.js?v=3.1"></script>
 <script src="app.js?v=3.1-20261215" defer></script>
+<script src="holiday.js?v=1" defer></script>
 <script>
     (() => {
         const splash = document.getElementById('app-splash');
