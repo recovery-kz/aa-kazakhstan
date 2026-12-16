@@ -1091,9 +1091,10 @@
 
     function setLang(lang) {
         if (!i18n[lang]) lang = 'ru';
+        // Считаем только настоящую смену языка, а не установку языка при каждом запуске.
+        if (lang !== curLang) trackEvent('language_switch', lang);
         curLang = lang;
         document.documentElement.lang = lang === 'kz' ? 'kk' : lang;
-        trackEvent('language_switch', lang);
         localStorage.setItem('aa_lang', lang);
         document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
         document.getElementById(`l-${lang}`).classList.add('active');
