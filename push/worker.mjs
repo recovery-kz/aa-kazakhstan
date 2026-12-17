@@ -37,7 +37,7 @@ async function handle(req,env){
     if(path==='/health'&&req.method==='GET'){
         await init(db);
         const tick=await db.prepare("SELECT stamp FROM delivery WHERE id='cron'").first('stamp');
-        return reply(200,JSON.stringify({version:2,age:tick?Math.floor((Date.now()-tick)/1000):null}));
+        return reply(200,JSON.stringify({version:3,age:tick?Math.floor((Date.now()-tick)/1000):null}));
     }
     if(req.headers.get('Origin')!==env.APP_ORIGIN)return reply(403);
     if(req.method==='OPTIONS')return reply(204);
@@ -104,8 +104,16 @@ async function tick(env){
             if(!tokens.has(aud))tokens.set(aud,authorization(pair,aud,env.CONTACT));
             const headers={Authorization:await tokens.get(aud),TTL:'300',Urgency:'high'};
             let res;
-            try{res=await fetch(row.url,{method:'POST',body:new Uint8Array(0),headers,redirect:'error',signal:AbortSignal.timeout(8000)});}
-            catch{await record(row.id,-1);return}
+            // Older Workers compatibility dates reject redirect: 'error' before sending.
+            // Never forward the signed Authorization header on redirects.
+            const controller=new AbortController();
+            const timer=setTimeout(()=>controller.abort(),8000);
+            try{
+                const request=new Request(row.url,{method:'POST',body:new Uint8Array(0),headers,redirect:'manual',signal:controller.signal});
+                try{res=await fetch(request)}
+                catch{await record(row.id,controller.signal.aborted?-3:-4);return}
+            }catch{await record(row.id,-5);return}
+            finally{clearTimeout(timer)}
             await record(row.id,res.status);
             if(res.body)await res.body.cancel().catch(()=>{});
             if([404,410].includes(res.status))invalid=true;

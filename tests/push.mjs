@@ -30,10 +30,12 @@ const row=()=>db.prepare('SELECT * FROM reminders').get();
 assert.deepEqual(JSON.parse(row().times),[future]);
 const original=globalThis.fetch;
 let sent=0;
-globalThis.fetch=async(url,options)=>{
-    assert.equal(url,subscription.endpoint);
-    assert.match(options.headers.Authorization,/^vapid t=/);
-    assert.equal(options.body.byteLength,0);
+globalThis.fetch=async request=>{
+    assert.equal(request.url,subscription.endpoint);
+    assert.equal(request.redirect,'manual');
+    assert.equal(request.method,'POST');
+    assert.match(request.headers.get('Authorization'),/^vapid t=/);
+    assert.equal((await request.arrayBuffer()).byteLength,0);
     sent++;
     return new Response(null,{status:201});
 };
@@ -50,6 +52,13 @@ try{
     db.prepare('UPDATE reminders SET times=?,due=?').run(JSON.stringify([past,future]),past);
     await req('save',payload);
     assert.equal(row().due,past);
+    for(const [result,expected] of [[302,302],[0,-4]]){
+        globalThis.fetch=async()=>{if(!result)throw new TypeError('network');return new Response(null,{status:result})};
+        await worker.scheduled({},env);
+        assert.equal((await (await req('status',{subscription})).json()).code,expected);
+        assert.equal(row().due,past);
+        db.exec('UPDATE reminders SET lease=0');
+    }
     globalThis.fetch=async()=>new Response(null,{status:410});
     await worker.scheduled({},env);
     assert.equal(row(),undefined);
