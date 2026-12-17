@@ -94,7 +94,7 @@ for(const [lang,word,color] of [['en','UNITY','1'],['kz','БІРЛІК','3'],['r
     await gallery.locator('canvas').first().screenshot({path:'test-results/royal-'+lang+'.png'});
     await gallery.locator('.flip').click();
     await page.waitForFunction(()=>!document.querySelector('.award-view .save').disabled);
-    assert(await page.evaluate(l=>window.lines.join(' ').includes(window.AA_I18N[l].prayer.replace(/\\s+/g,' ')),lang));
+    assert(await page.evaluate(l=>window.lines.join(' ').includes(window.AA_I18N[l].prayer.replace(/\s+/g,' ')),lang));
     const download=page.waitForEvent('download');
     await gallery.locator('.save').click();
     assert.equal((await download).suggestedFilename(),'card.png');
