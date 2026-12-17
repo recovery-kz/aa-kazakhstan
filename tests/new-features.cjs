@@ -26,7 +26,16 @@ assert.equal(await options.nth(2).isChecked(),false);
 await options.nth(2).evaluate(el=>el.click());
 assert.equal(await page.locator('.push-choices input[type=time]').nth(1).isDisabled(),false);
 await options.nth(2).evaluate(el=>el.click());
-assert.equal(await page.locator('#settings-version-value').textContent(),'3.1');
+assert.equal(await page.locator('#settings-version-value').textContent(),'4.0');
+await page.locator('#btn-n').click();
+const release=page.locator('.news-card').first();
+await release.locator('.release-guide').waitFor();
+assert((await release.locator('.news-title').innerText()).includes('4.0'));
+assert.equal(await release.locator('details').count(),9);
+await release.locator('summary').first().click();
+await release.locator('[data-release-open="0"]').click();
+await page.locator('#newcomer-modal').waitFor({state:'visible'});
+await page.locator('#newcomer-close').click();
 // «Я здесь впервые»
 await page.locator('#open-newcomer').click();
 assert(await page.locator('#newcomer-modal').isVisible());
