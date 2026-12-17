@@ -1,0 +1,9 @@
+{
+  "private": true,
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}

@@ -1,0 +1,23 @@
+.award-view{box-sizing:border-box;width:min(96vw,500px);max-height:94dvh;background:#101b2a;color:#fff4de;border:1px solid #675639;border-radius:22px;padding:16px;text-align:center}
+.award-view::backdrop{background:#040813dc}
+.award-view h2{font-size:1.1rem;margin:8px 0 18px;text-align:left}
+.award-view :is(button,select,input[type=time]){min-height:44px;padding:8px 12px;border-radius:14px;border:1px solid #52647a;background:#1d3046;color:#fff;font:inherit}
+.award-view .dismiss{float:right}
+.award-view :is(.share,[aria-pressed=true]){background:#f7c754;color:#111}
+.award-view .collection,.award-view footer{display:flex;gap:8px;padding:8px 0;align-items:center}
+.award-view footer{flex-wrap:wrap;justify-content:center}
+.award-view .collection{overflow:auto;white-space:nowrap}
+.award-view .collection button{flex:none}
+.award-view .art{position:relative;display:inline-block;max-width:100%;overflow:hidden;border-radius:14px}
+.award-view canvas{display:block;max-width:100%;max-height:48dvh}
+.award-view .spin{position:absolute;left:50%;top:44%;border-radius:50%;animation:award-turn 1.65s ease-out both}
+@keyframes award-turn{
+0%{transform:translate(-50%,-50%) perspective(650px) rotateY(-170deg) scale(.8);box-shadow:0 0 0 300px #071322}
+58%{filter:brightness(1.45);box-shadow:0 0 30px #ffcc70,0 0 0 300px #071322cc}
+100%{transform:translate(-50%,-50%) perspective(650px) rotateY(0);filter:brightness(1)}}
+#awards-open{width:100%;margin-bottom:12px}
+#push-box{padding:12px;line-height:1.45}
+#push-box button{margin-top:10px}
+
+.award-spark{position:absolute;pointer-events:none;top:44%;left:50%;width:4px;height:4px;border-radius:50%;background:#ffe296;box-shadow:0 0 6px #ffbf3f;animation:spark-out 1.15s ease-out both}
+@keyframes spark-out{0%{opacity:0}40%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}

@@ -237,6 +237,7 @@
         trackEvent(isAdding ? 'group_favorite_add' : 'group_favorite_remove', groupId);
         renderGroups();
         renderNearestFavorite();
+        if(newFeaturesReady)syncBackground();
         showAppStatus(isAdding ? featureText().favorite : featureText().unfavorite);
     }
 
@@ -251,6 +252,7 @@
 
     function saveNotificationSettings(settings) {
         localStorage.setItem(NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings));
+        if(newFeaturesReady)syncBackground();
     }
 
     function getInternalNotifications() {
@@ -284,7 +286,7 @@
         saveInternalNotifications(items);
         markNotificationSeen(item.key);
         updateNotificationBadge();
-        if (showBrowser && settings.browser && document.visibilityState === 'visible' && 'Notification' in window && Notification.permission === 'granted') {
+        if (showBrowser && settings.browser && !(item.type==='favorite' && localStorage.getItem('aa_push_enabled')) && document.visibilityState === 'visible' && 'Notification' in window && Notification.permission === 'granted') {
             try { new Notification(localizeNotification(item).title, { body: localizeNotification(item).text, icon: 'assets/icon-192.png', tag: item.key }); } catch (error) {}
         }
         return true;
@@ -993,25 +995,12 @@
     }
 
     function updateMedalProgress(totalDays, startDateVal) {
-        const start = new Date(startDateVal);
         const now = new Date();
-        let targetDate = new Date(start);
-        let lastMilestoneDate = new Date(start);
-        if (totalDays < 365) {
-            let monthCount = 0;
-            while (targetDate <= now) {
-                lastMilestoneDate = new Date(targetDate);
-                monthCount += 1;
-                targetDate = new Date(start.getFullYear(), start.getMonth() + monthCount, start.getDate());
-            }
-        } else {
-            let yearCount = 0;
-            while (targetDate <= now) {
-                lastMilestoneDate = new Date(targetDate);
-                yearCount += 1;
-                targetDate = new Date(start.getFullYear() + yearCount, start.getMonth(), start.getDate());
-            }
-        }
+        const list = Awards.timeline(startDateVal, firstTime(), now);
+        const i = list.findIndex(m => m.at > now);
+        if(i<0)return;
+        const targetDate = list[i].at;
+        const lastMilestoneDate = i ? list[i-1].at : new Date(startDateVal+'T'+(firstTime()||'00:00'));
         const totalInterval = targetDate - lastMilestoneDate;
         const timePassed = now - lastMilestoneDate;
         const progress = totalInterval > 0 ? Math.min(100, Math.max(0, (timePassed / totalInterval) * 100)) : 100;
@@ -1051,19 +1040,14 @@
         document.getElementById('date-input').max=maxDate;
         if(v>maxDate){v=maxDate;document.getElementById('date-input').value=v;}
         saveSoberDate(v);
-        const s = new Date(`${v}T00:00:00`);
+        const s = new Date(v+'T'+(firstTime()||'00:00'));
         const n = new Date();
-        let y = n.getFullYear() - s.getFullYear();
-        let m = n.getMonth() - s.getMonth();
-        let d = n.getDate() - s.getDate();
-        if (d < 0) {
-            m--;
-            d += new Date(n.getFullYear(), n.getMonth(), 0).getDate();
-        }
-        if (m < 0) {
-            y--;
-            m += 12;
-        }
+        let months=(n.getFullYear()-s.getFullYear())*12+n.getMonth()-s.getMonth();
+        const anchor=i=>new Date(s.getFullYear(),s.getMonth()+i,
+            Math.min(s.getDate(),new Date(s.getFullYear(),s.getMonth()+i+1,0).getDate()),s.getHours(),s.getMinutes());
+        if(months>0 && anchor(months)>n)months--;
+        const y=Math.floor(months/12), m=months%12;
+        const d=Math.max(0,Math.floor((n-anchor(months))/86400000));
         const tD = Math.max(0, Math.floor((n - s) / 86400000));
 
         // Update complex display with separate ornamental units
@@ -1086,7 +1070,7 @@
 
         document.getElementById('total-days-display').innerText = `${i18n[curLang].total} ${tD} ${plural(tD, i18n[curLang].units[2])}`;
         updateMedalProgress(tD, v);
-        if (newFeaturesReady) renderAnniversary();
+        if (newFeaturesReady) {renderAnniversary();syncBackground();}
     }
 
     function setLang(lang) {
@@ -2420,7 +2404,12 @@ function closeFirstTimeInfo(fromHistory = false) {
             if (IS_FIRST_LAUNCH) markAllNotificationsRead();
         }, 1800);
         notificationTimer = setInterval(runInternalNotificationChecks, 60000);
-        setInterval(()=>{renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
+        setInterval(()=>{
+            renderAnniversary();
+            const saved=getSavedSoberDate();
+            if(saved)updateMedalProgress(0,saved);
+            syncBackground();
+            renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
         setTimeout(()=>{if(!showWhatsNew())showCoachmark('swipe');},900);
         window.dispatchEvent(new Event('aa-app-ready'));
     }
@@ -2816,6 +2805,7 @@ function closeFirstTimeInfo(fromHistory = false) {
     function applyPrivacyState() {
         const t = ft2();
         const locked = isLocked();
+        if(locked)document.querySelectorAll('dialog.award-view').forEach(d=>d.close());
         const card = document.querySelector('.counter-card');
         card?.classList.toggle('is-locked', locked);
         const lock = document.getElementById('counter-lock');
@@ -2933,21 +2923,21 @@ function closeFirstTimeInfo(fromHistory = false) {
     }
 
     // ---------- Годовщины ----------
-    function getTodayMilestone(dateValue, now = new Date()) {
-        if (!dateValue) return null;
-        const start = new Date(`${dateValue}T00:00:00`);
-        if (Number.isNaN(start.getTime()) || start > now) return null;
-        const months = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
-        if (months <= 0) return null;
-        const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const sameDay = now.getDate() === start.getDate() || (start.getDate() > lastDay && now.getDate() === lastDay);
-        if (!sameDay) return null;
-        if (months < 12) return { value: months, unit: 'months' };
-        if (months % 12 === 0) return { value: months / 12, unit: 'years' };
-        return null;
+    function firstTime() {
+        try {
+            const [date,time]=JSON.parse(localStorage.getItem('aa_first_time')||'[]');
+            return date===getSavedSoberDate() && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)?time:'';
+        } catch {return '';}
+    }
+
+    function getTodayMilestone(date,now=new Date()) {
+        return Awards.timeline(date,firstTime(),now).find(m=>m.at<=now && m.at.toDateString()===now.toDateString());
     }
 
     function milestoneLabel(m) {
+        const words=Awards.labels[curLang];
+        if(m.unit==='hours')return '24 '+words[17];
+        if(m.unit==='days')return m.value+' '+plural(m.value,words[16].split('|'));
         const t = ft2();
         const forms = m.unit === 'years' ? t.years : t.months;
         return `${m.value} ${plural(m.value, forms)}`;
@@ -2974,51 +2964,26 @@ function closeFirstTimeInfo(fromHistory = false) {
             </div>`;
     }
 
-    function drawAnniversaryImage(m) {
-        const t = ft2();
-        const size = 1080;
-        const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const bg = ctx.createLinearGradient(0, 0, size, size);
-        bg.addColorStop(0, '#0d1620'); bg.addColorStop(1, '#1c2a37');
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
-        const glow = ctx.createRadialGradient(size / 2, size / 2, 60, size / 2, size / 2, 520);
-        glow.addColorStop(0, 'rgba(242,190,45,.22)'); glow.addColorStop(1, 'rgba(242,190,45,0)');
-        ctx.fillStyle = glow; ctx.fillRect(0, 0, size, size);
-        ctx.strokeStyle = '#f2be2d'; ctx.lineWidth = 14;
-        ctx.beginPath(); ctx.arc(size / 2, size / 2 + 10, 300, 0, Math.PI * 2); ctx.stroke();
-        ctx.textAlign = 'center'; ctx.fillStyle = '#f6f1e3';
-        ctx.font = '600 54px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-        ctx.fillText(t.anniversaryImageTop, size / 2, 150);
-        ctx.fillStyle = '#f2be2d';
-        ctx.font = '900 260px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-        ctx.fillText(String(m.value), size / 2, size / 2 + 80);
-        ctx.fillStyle = '#f6f1e3';
-        ctx.font = '800 76px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-        ctx.fillText(plural(m.value, m.unit === 'years' ? t.years : t.months), size / 2, size / 2 + 190);
-        ctx.fillStyle = 'rgba(246,241,227,.75)';
-        ctx.font = 'italic 500 50px Georgia, serif';
-        ctx.fillText(t.anniversaryImageLine, size / 2, size - 120);
-        return canvas;
+    function shareAnniversary() {
+        requireUnlock(()=>Awards.openGallery({
+            lang:curLang, date:getSavedSoberDate(),time:firstTime(), name:milestoneLabel,
+            refresh:()=>{updateDate(getSavedSoberDate());syncBackground();},reopen:shareAnniversary
+        }));
     }
 
-    async function shareAnniversary() {
-        const m = getTodayMilestone(getSavedSoberDate());
-        if (!m) return;
-        const canvas = drawAnniversaryImage(m);
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        if (!blob) return;
-        const file = new File([blob], 'milestone.png', { type: 'image/png' });
-        trackEvent('anniversary', `share_${m.unit}`);
-        try {
-            if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
-        } catch (e) { if (e && e.name === 'AbortError') return; }
-        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'milestone.png'; link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    function syncBackground() {
+        if(dataLoadFailed && data.length===0)return;
+        const settings=getNotificationSettings(),fav=getFavoriteGroups();
+        const slots=settings.master && settings.favorites
+            ? data.filter(g=>fav.has(getGroupId(g))).flatMap(g=>g.sc||[]):[];
+        Background.update(curLang,slots,Number(settings.before||60),Awards.timeline(getSavedSoberDate(),firstTime()));
     }
 
-    // ---------- Подключение ----------
     function applyFeatureTexts() {
+        const awardsButton=document.getElementById('awards-open');
+        awardsButton.textContent=Awards.labels[curLang][0];
+        awardsButton.onclick=shareAnniversary;
+        syncBackground();
         const t = ft2();
         const set = (id, value) => { const el = document.getElementById(id); if (el && value) el.textContent = value; };
         set('newcomer-tile-text', t.newcomerTile);
@@ -3096,7 +3061,7 @@ function closeFirstTimeInfo(fromHistory = false) {
 (() => {
     'use strict';
     const BACKUP_PREFIXES = ['aa_'];
-    const backupKeys = () => Object.keys(localStorage).filter(k => BACKUP_PREFIXES.some(p => k.startsWith(p)));
+    const backupKeys = () => Object.keys(localStorage).filter(k => k!=='aa_push_enabled' && BACKUP_PREFIXES.some(p => k.startsWith(p)));
     function exportData(){
         const payload={format:'aa-kazakhstan-backup',version:1,createdAt:new Date().toISOString(),data:{}};
         backupKeys().forEach(k=>payload.data[k]=localStorage.getItem(k));
@@ -3105,7 +3070,7 @@ function closeFirstTimeInfo(fromHistory = false) {
     }
     async function restoreData(file){
         const language = localStorage.getItem('aa_lang') || 'ru';
-        try{const payload=JSON.parse(await file.text()); if(payload?.format!=='aa-kazakhstan-backup'||!payload.data) throw new Error('invalid'); Object.entries(payload.data).forEach(([k,v])=>{if(k.startsWith('aa_')) localStorage.setItem(k,String(v));}); alert(language==='kz'?'Деректер қалпына келтірілді. Қолданба қайта жүктеледі.':language==='en'?window.AA_I18N.en.backupRestored:'Данные восстановлены. Приложение будет перезапущено.'); location.reload();}catch(e){alert(language==='kz'?'Файлды қалпына келтіру мүмкін болмады.':language==='en'?window.AA_I18N.en.backupRestoreFailed:'Не удалось восстановить данные из файла.');}
+        try{const payload=JSON.parse(await file.text()); if(payload?.format!=='aa-kazakhstan-backup'||!payload.data) throw new Error('invalid'); Object.entries(payload.data).forEach(([k,v])=>{if(k!=='aa_push_enabled' && k.startsWith('aa_')) localStorage.setItem(k,String(v));}); alert(language==='kz'?'Деректер қалпына келтірілді. Қолданба қайта жүктеледі.':language==='en'?window.AA_I18N.en.backupRestored:'Данные восстановлены. Приложение будет перезапущено.'); location.reload();}catch(e){alert(language==='kz'?'Файлды қалпына келтіру мүмкін болмады.':language==='en'?window.AA_I18N.en.backupRestoreFailed:'Не удалось восстановить данные из файла.');}
     }
     let installEvent=null;
     window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;document.getElementById('install-banner')?.classList.add('show');});
