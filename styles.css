@@ -1580,3 +1580,9 @@ header .lang-btn { min-width: 30px; padding: 0 5px; }
 /* Уведомления: заголовок, текст и время — каждый с новой строки (раньше сливались в одну) */
 .notification-item-title, .notification-item-text, .notification-time { display: block; }
 header .header-title { letter-spacing: .4px; }
+
+.release-guide{margin-top:14px;text-align:left}
+.release-guide details{border-top:1px solid #8899aa55;padding:0 0 4px}
+.release-guide summary{padding:15px 0;font-size:16px;line-height:1.35;font-weight:700;cursor:pointer}
+.release-guide p{font-size:15px;line-height:1.55;margin:0 0 12px;color:var(--text-sub)}
+.release-guide button,#release-details{width:100%;margin-bottom:12px;white-space:normal}

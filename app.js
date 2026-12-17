@@ -38,12 +38,30 @@
     const NOTIFICATION_SETTINGS_KEY = 'aa_internal_notification_settings_v1';
     const NOTIFICATION_SEEN_KEY = 'aa_internal_notification_seen_v1';
     const USER_CITY_STORAGE_KEY = 'aa_user_city_v1';
-    const APP_VERSION = '3.1';
+    const APP_VERSION = '4.0';
     const releaseChanges={
-        ru:['Выбирайте время для ежедневных размышлений и вечернего итога.','Получайте напоминания об избранных собраниях и юбилеях.','Подпишитесь на новости, мероприятия и новые версии в разделе «Мой путь» → «Настройки» → «Фоновые напоминания».'],
-        kz:['Күнделікті ойлар мен күн қорытындысы үшін уақыт таңдаңыз.','Таңдаулы жиналыстар мен мерейтойлар туралы еске салулар алыңыз.','«Менің жолым» → «Баптаулар» бөлімінде жаңалықтарға, іс-шараларға және жаңа нұсқаларға жазылыңыз.'],
-        en:['Choose a time for daily reflections and evening reviews.','Set reminders for favourite meetings and milestones.','Subscribe to news, events and app releases in My path → Settings → Background reminders.']
-    };
+    "ru": [
+        "Встречайте «АА в Казахстане» 4.0! В «Новостях» собрали все изменения и ссылки на новые разделы.",
+        "Для новичков и близких — ответы о первом собрании, 12 вопросов и контакты Ал-Анона.",
+        "В «Группах» — поиск рядом, женские и казахоязычные группы.",
+        "В «Моём пути» — медали, пять оформлений открыток, вечерний итог и защита PIN-кодом.",
+        "В настройках можно выбрать время фоновых напоминаний и включить сообщения о новых версиях."
+    ],
+    "kz": [
+        "«Қазақстандағы АА» 4.0 шықты! Барлық өзгерістер мен жаңа бөлімдерге сілтемелер «Жаңалықтар» бөлімінде.",
+        "Алғашқы жиналыс туралы ақпарат, 12 сұрақ және Ал-Анон байланыстары бар.",
+        "Жақын жердегі, әйелдерге арналған және қазақ тіліндегі топтарды табыңыз.",
+        "Медальдар, ашықхаттардың бес үлгісі, күн қорытындысы және PIN-кодпен қорғау қосылды.",
+        "Баптауларда еске салу уақытын таңдап, жаңа нұсқалар туралы хабарландыруларды қосыңыз."
+    ],
+    "en": [
+        "AA in Kazakhstan 4.0 is here! Find all changes and links to the new features in News.",
+        "Explore the first meeting guide, 12 questions and Al-Anon contacts.",
+        "Find nearby, women’s and Kazakh-language groups.",
+        "Discover medals, five card designs, evening reviews and PIN protection.",
+        "Choose background reminder times and enable app update notifications in Settings."
+    ]
+};
     const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_'+APP_VERSION;
     const COACHMARK_STORAGE_KEY = 'aa_coachmarks_v2';
     let groupFilterMode = 'all';
@@ -882,6 +900,7 @@
         document.querySelector('#whats-new-modal .feature-kicker').textContent = `${curLang === 'en' ? 'Version' : curLang === 'kz' ? 'Нұсқа' : 'Версия'} ${APP_VERSION}`;
         document.getElementById('whats-new-title').textContent = t.whatsNew;
         document.getElementById('whats-new-close').textContent = t.understood;
+        document.getElementById('release-details').textContent = {ru:'Все изменения в 4.0',kz:'4.0 нұсқасындағы барлық өзгерістер',en:'Explore all changes in 4.0'}[curLang];
         document.getElementById('whats-new-list').innerHTML = releaseChanges[curLang].map(item => `<li>${escapeHtml(item)}</li>`).join('');
     }
 
@@ -1967,6 +1986,24 @@ function closeFirstTimeInfo(fromHistory = false) {
         return links || copy ? `<div class="news-actions">${links}${copy}</div>` : '';
     }
 
+    function releaseGuide(post){
+        if(post.id!=='2026-12-17-aa-4-0')return '';
+        const sections=localizedField(post,'sections');
+        if(!Array.isArray(sections))return '';
+        return '<div class="release-guide">'+sections.map(([heading,body,action],i)=>
+            '<details><summary>'+escapeHtml(heading)+'</summary><p>'+escapeHtml(body)+'</p>'+
+            (action?'<button type="button" class="feature-secondary" data-release-open="'+i+'">'+escapeHtml(action)+'</button>':'')+
+            '</details>').join('')+'</div>';
+    }
+    function openReleaseSection(index){
+        if(index===2){goTo('groups');resetGroupsToRoot();renderGroups();return}
+        const id=['open-newcomer','open-relatives',null,'awards-open',null,'btn-journal-head','btn-settings-head','btn-settings-head'][index];
+        const target=id&&document.getElementById(id);
+        if(!target)return;
+        goTo(index<2?'counter':'profile');
+        if(target.getAttribute('aria-expanded')!=='true')target.click();
+        if(index>=5)requestAnimationFrame(()=>document.getElementById(index===7?'push-box':id).scrollIntoView({block:'center'}));
+    }
     function renderNews(posts) {
         const container = document.getElementById('news-list');
         if (!container) return false;
@@ -2027,6 +2064,7 @@ function closeFirstTimeInfo(fromHistory = false) {
                             ${post.description
                                 ? `<div class="news-description">${newsDescription(post.description)}</div>`
                                 : ''}
+                            ${releaseGuide(post)}
                             ${renderNewsActions(post)}
                         </div>`}
                 </article>
@@ -2136,6 +2174,8 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.getElementById('l-kz').addEventListener('click', () => setLang('kz'));
         document.getElementById('l-en').addEventListener('click', () => setLang('en'));
         document.getElementById('news-list').addEventListener('click', async event => {
+            const shortcut=event.target.closest('[data-release-open]');
+            if(shortcut){openReleaseSection(Number(shortcut.dataset.releaseOpen));return}
             const copy = event.target.closest('[data-news-copy-phone]');
             if (!copy) return;
 
@@ -2207,6 +2247,12 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.getElementById('app-qr-close').addEventListener('click',()=>closeFeatureModal('app-qr-modal'));
         document.getElementById('quick-action-close').addEventListener('click',()=>closeFeatureModal('quick-action-modal'));
         document.getElementById('calendar-close').addEventListener('click',()=>closeFeatureModal('calendar-modal'));
+        document.getElementById('release-details').addEventListener('click',()=>{
+            localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');
+            closeFeatureModal('whats-new-modal',true);
+            goTo('news',null,true);
+            history.replaceState({aaApp:true,tab:'news',overlay:null},'',location.href);
+        });
         document.getElementById('whats-new-close').addEventListener('click',()=>{localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');closeFeatureModal('whats-new-modal');setTimeout(()=>showCoachmark('swipe'),350);});
         document.getElementById('coachmark-close').addEventListener('click',dismissCoachmark);
         document.querySelectorAll('.feature-modal').forEach(modal=>modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='whats-new-modal')localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');closeFeatureModal(modal.id);}}));
