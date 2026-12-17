@@ -2997,8 +2997,7 @@ function closeFirstTimeInfo(fromHistory = false) {
     function syncBackground() {
         if(dataLoadFailed && data.length===0)return;
         const settings=getNotificationSettings(),fav=getFavoriteGroups();
-        const slots=settings.master && settings.favorites
-            ? data.filter(g=>fav.has(getGroupId(g))).flatMap(g=>g.sc||[]):[];
+        const slots=data.filter(g=>fav.has(getGroupId(g))).flatMap(g=>g.sc||[]);
         Background.update(curLang,slots,Number(settings.before||60),Awards.timeline(getSavedSoberDate(),firstTime()));
     }
 

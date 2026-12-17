@@ -80,7 +80,7 @@ async function handle(req,env){
     if(path==='/health'&&req.method==='GET'){
         await init(db);
         const tick=await db.prepare("SELECT stamp FROM delivery WHERE id='cron'").first('stamp');
-        return reply(200,JSON.stringify({version:4,age:tick?Math.floor((Date.now()-tick)/1000):null}));
+        return reply(200,JSON.stringify({version:4,feeds:(await db.prepare('SELECT count(*) AS n FROM feeds').first('n')),age:tick?Math.floor((Date.now()-tick)/1000):null}));
     }
     if(req.headers.get('Origin')!==env.APP_ORIGIN)return reply(403);
     if(req.method==='OPTIONS')return reply(204);
@@ -124,6 +124,7 @@ async function handle(req,env){
         if(old)queue=[...new Set([...JSON.parse(old).filter(t=>t<=now && t>now-300000),...queue])].sort((a,b)=>a-b);
     }else await db.prepare('DELETE FROM delivery WHERE id=?').bind(id).run();
     if(path==='/remove'||topics!==undefined){
+        await init(db);
         await db.batch(kinds.map(kind=>topics?.[kind]===undefined||path==='/remove'
             ?db.prepare('DELETE FROM topics WHERE id=? AND kind=?').bind(id,kind)
             :db.prepare('INSERT INTO topics(id,kind,url,minute) VALUES(?,?,?,?) ON CONFLICT(id,kind) DO UPDATE SET minute=excluded.minute,url=excluded.url,due=CASE WHEN minute<>excluded.minute AND due IS NOT NULL THEN ?+excluded.minute*60000+CASE WHEN ?+excluded.minute*60000<=? THEN 86400000 ELSE 0 END ELSE due END')

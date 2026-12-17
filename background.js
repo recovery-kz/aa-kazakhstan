@@ -17,7 +17,15 @@ const Background=(()=>{
     const prefs=categories.map((name,i)=>{
         let saved;
         try{saved=JSON.parse(localStorage.getItem('reminder_pref_'+name))}catch{}
-        return {on:saved?.on??(i<2),time:validTime(saved?.time)?saved.time:defaults[i]};
+        let initial=i<2;
+        if(i===0&&!saved){
+            try{
+                const old=JSON.parse(localStorage.getItem('aa_internal_notification_settings_v1')||'{}');
+                initial=old.master!==false && old.favorites!==false;
+                localStorage.setItem('reminder_pref_meeting',JSON.stringify({on:initial}));
+            }catch{}
+        }
+        return {on:saved?.on??initial,time:validTime(saved?.time)?saved.time:defaults[i]};
     });
     let rerender;
     function controls(box){
