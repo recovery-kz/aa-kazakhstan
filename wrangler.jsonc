@@ -3,6 +3,7 @@
   "main": "push/worker.mjs",
   "compatibility_date": "2025-06-01",
   "workers_dev": true,
+  "preview_urls": false,
   "vars": {
     "APP_ORIGIN": "https://recovery-kz.github.io",
     "CONTACT": "https://github.com/recovery-kz/aa-kazakhstan"

@@ -1,6 +1,6 @@
 // Set to an HTTPS origin after deploying push/server.cjs. No traffic until opt-in.
 const Background=(()=>{
-    const origin='';
+    const origin='https://royal-reminders.shipulin-s-a-328.workers.dev';
     const words={
         ru:['Фоновые напоминания','Сервер ещё не подключён','Включить','Отключить','Избранные собрания и юбилеи. Сервис получает данные подписки и время напоминаний. На экране — нейтральный текст.','Уведомления недоступны. Проверьте разрешение и подключение.','Нет связи с сервером. Расписание могло не обновиться.'],
         kz:['Фондық еске салулар','Сервер әлі қосылмаған','Қосу','Өшіру','Таңдаулы жиналыстар мен мерейтойлар. Серверге жазылым және хабарландыру уақыты жіберіледі. Экранда бейтарап мәтін көрсетіледі.','Рұқсат пен байланысты тексеріңіз.','Сервермен байланыс жоқ. Кесте жаңармауы мүмкін.'],
@@ -30,12 +30,14 @@ const Background=(()=>{
         try {
             if(action==='enable' && await Notification.requestPermission()!=='granted')throw Error();
             const registration=await navigator.serviceWorker.getRegistration();
+            if(!registration)throw Error("No service worker");
             const manager=registration.pushManager;
             sub=await manager.getSubscription();
             if(action==='disable'){
+                const saved=sub && {endpoint:sub.endpoint,keys:{auth:sub.toJSON().keys.auth}};
                 if(sub && !(await sub.unsubscribe()))throw Error();
                 localStorage.removeItem(key);last='';testAt=0;localStorage.removeItem('reminder_test_at');
-                if(sub)await request('/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub})});
+                if(sub)await request('/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:saved})});
             } else {
                 if(!sub && action==='enable'){
                     const pub=await (await request('/key')).text();
@@ -81,6 +83,9 @@ const Background=(()=>{
         btn.textContent=t[localStorage.getItem(key)?3:2];
         btn.onclick=()=>sync(localStorage.getItem(key)?'disable':'enable');
         
+        if(!enabled() && !busy && !(window.Notification && navigator.serviceWorker && window.PushManager)){
+            btn.disabled=true;box.querySelector('small').textContent=t[5];return;
+        }
         const times=new Set(),now=Date.now(),clock=AA_SCHEDULE.clock();
         for(let i=0;i<=90;i++)for(const slot of slots){
             if(slot.d!==(clock.weekday+i)%7)continue;
