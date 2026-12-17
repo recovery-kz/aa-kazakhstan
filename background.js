@@ -8,11 +8,11 @@ const Background=(()=>{
     };
     const categories=['meeting','award','morning','evening','news','event','version'];
     const copy={
-        ru:['Избранные собрания','Юбилеи трезвости','Ежедневные размышления','Вечерний итог дня','Новые публикации','Новые мероприятия','Новая версия приложения','Время на телефоне. Для собраний действует «Напоминать заранее». Новости, события и обновления приходят после публикации в выбранное время. Сервис получает время, подписку и выбранные категории публикаций.','Настройки сохранены','Нажмите «Включить», чтобы получать уведомления.'],
-        kz:['Таңдаулы жиналыстар','Сергектік мерейтойлары','Күнделікті ойлар','Күн қорытындысы','Жаңа жазбалар','Жаңа іс-шаралар','Қолданбаның жаңа нұсқасы','Телефон уақыты. Жиналыстарға алдын ала еске салу қолданылады. Жаңалықтар жарияланғаннан кейін таңдалған уақытта келеді. Сервиске уақыт, жазылым және жарияланым санаттары жіберіледі.','Баптаулар сақталды','Хабарландыру алу үшін «Қосу» түймесін басыңыз.'],
-        en:['Favourite meetings','Sobriety milestones','Daily reflections','Evening review','New posts','New events','App updates','Device time. Meetings use your advance notice setting. Posts and releases arrive at the selected time after publication. The service receives your subscription, times and selected publication categories.','Settings saved','Tap Enable to receive reminders.']
+        ru:['Избранные собрания','Юбилеи трезвости','Ежедневные размышления','Вечерний итог дня','Новые публикации','Новые мероприятия','Новая версия приложения','Время на телефоне. Для собраний действует «Напоминать заранее». Новости, анонсы мероприятий и обновления отправляются сразу после обнаружения. Проверяем публикации каждую минуту. Сервис получает время, подписку и выбранные категории публикаций.','Настройки сохранены','Нажмите «Включить», чтобы получать уведомления.'],
+        kz:['Таңдаулы жиналыстар','Сергектік мерейтойлары','Күнделікті ойлар','Күн қорытындысы','Жаңа жазбалар','Жаңа іс-шаралар','Қолданбаның жаңа нұсқасы','Телефон уақыты. Жиналыстарға алдын ала еске салу қолданылады. Жаңалықтар, іс-шаралар туралы хабарландырулар мен жаңартулар анықталған бойда жіберіледі. Жарияланымдар әр минут сайын тексеріледі. Сервиске уақыт, жазылым және жарияланым санаттары жіберіледі.','Баптаулар сақталды','Хабарландыру алу үшін «Қосу» түймесін басыңыз.'],
+        en:['Favourite meetings','Sobriety milestones','Daily reflections','Evening review','New posts','New events','App updates','Device time. Meetings use your advance notice setting. News, event announcements and updates are sent as soon as detected. We check every minute. The service receives your subscription, times and selected publication categories.','Settings saved','Tap Enable to receive reminders.']
     };
-    const defaults=['','09:00','08:00','21:00','12:00','12:00','18:00'];
+    const defaults=['','09:00','08:00','21:00'];
     const validTime=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s);
     const prefs=categories.map((name,i)=>{
         let saved;
@@ -37,7 +37,7 @@ const Background=(()=>{
         box.querySelector('p').after(list);
         categories.forEach((name,i)=>{
             const row=document.createElement('div'),pref=prefs[i];
-            row.innerHTML='<label><input type="checkbox"> '+labels[i]+'</label>'+(i?'<input type="time">':'');
+            row.innerHTML='<label><input type="checkbox"> '+labels[i]+'</label>'+(i>0&&i<4?'<input type="time">':'');
             const [toggle,time]=row.querySelectorAll('input');
             toggle.checked=pref.on;
             if(time){time.value=pref.time;time.disabled=!pref.on;time.setAttribute('aria-label',labels[i])}
@@ -189,8 +189,8 @@ const Background=(()=>{
             }
         }
         for(const i of [4,5,6])if(prefs[i].on){
-            const utc=new Date(atTime(now,prefs[i].time));
-            topics[categories[i]]=utc.getUTCHours()*60+utc.getUTCMinutes();
+            // Presence means opt-in. Zero keeps older Worker builds compatible.
+            topics[categories[i]]=0;
         }
         const next=JSON.stringify({lang,topics,local,times:[...times].sort((a,b)=>a-b)});
         const changed=pending!==next;
