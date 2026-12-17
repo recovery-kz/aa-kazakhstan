@@ -926,13 +926,19 @@
         return result;
     }
 
+    function calendarDescription(g) {
+        const phone = Array.isArray(g.p) ? g.p.join(' · ') : getPrimaryPhone(g);
+        const map = g.online ? '' : build2GISLink(g);
+        const online = g.online ? (g.a||g.z||'') : (g.z||'');
+        return [g.n,g.c,g.online?featureText().formatOnline:localizedGroupAddress(g),localizeSchedule(g.t),localizedGroupNote(g),phone,map,online,(curLang==='kz'?'Қазақстан АА':curLang==='en'?'AA Kazakhstan':'АА Казахстана')+': https://recovery-kz.github.io/aa-kazakhstan/',curLang==='kz'?'Жиналыстар уақыты: Қазақстан (UTC+5)':curLang==='en'?'Meeting times: Kazakhstan (UTC+5)':'Время собраний: Казахстан (UTC+5)'].filter(Boolean).join('\n');
+    }
     function downloadCalendar(g, weekly) {
         const next = getNextMeeting(g,false);
         if (!next) return;
         const occurrences=weekly ? (g.sc||[]).map(slot=>schedule.nextMeeting({...g,sc:[slot]},false)) : [next];
         const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AA Kazakhstan//App//RU','CALSCALE:GREGORIAN','X-WR-TIMEZONE:Asia/Almaty'];
         occurrences.filter(Boolean).forEach((meeting,index)=>{
-            lines.push('BEGIN:VEVENT',`UID:${Date.now()}-${index}-${Math.random().toString(36).slice(2)}@aa-kazakhstan`,`DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(meeting.start)}`,`DTEND:${icsDate(meeting.end)}`,`SUMMARY:${icsEscape(g.n)}`,`LOCATION:${icsEscape(g.a||g.z||'')}`,`DESCRIPTION:${icsEscape(groupShareText(g)+'\n'+(curLang==='kz'?'Уақыт: Қазақстан (UTC+5)':curLang==='en'?'Time: Kazakhstan (UTC+5)':'Время: Казахстан (UTC+5)'))}`);
+            lines.push('BEGIN:VEVENT',`UID:${Date.now()}-${index}-${Math.random().toString(36).slice(2)}@aa-kazakhstan`,`DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(meeting.start)}`,`DTEND:${icsDate(meeting.end)}`,`SUMMARY:${icsEscape(g.n)}`,`LOCATION:${icsEscape(g.a||g.z||'')}`,`DESCRIPTION:${icsEscape(calendarDescription(g)+'\n'+(curLang==='kz'?'Уақыт: Қазақстан (UTC+5)':curLang==='en'?'Time: Kazakhstan (UTC+5)':'Время: Казахстан (UTC+5)'))}`);
             if(weekly) lines.push('RRULE:FREQ=WEEKLY');
             lines.push('END:VEVENT');
         });
