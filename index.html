@@ -28,7 +28,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
 
-    <link rel="stylesheet" href="styles.css?v=40e">
+    <link rel="stylesheet" href="styles.css?v=40f">
     <link rel="stylesheet" href="awards.css?v=31">
     <link rel="stylesheet" href="holiday.css?v=1">
 <script>
@@ -424,6 +424,18 @@
         </div>
     </div>
 </div>
+<div class="feature-modal" id="share-modal" aria-hidden="true">
+    <div class="feature-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
+        <button class="feature-close" type="button">×</button>
+        <h2 class="feature-title" id="share-title"></h2>
+        <img id="share-picture" alt="" hidden>
+        <button class="feature-primary" type="button" id="share-link"></button>
+        <button class="feature-secondary" type="button" id="share-file" hidden></button>
+        <a class="feature-secondary" id="save-picture" download hidden></a>
+        <button class="feature-secondary" type="button" id="copy-link"></button>
+        <small role="status"></small>
+    </div>
+</div>
 <div class="feature-modal" id="calendar-modal" aria-hidden="true">
     <div class="feature-sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
         <button class="feature-close" id="calendar-close" type="button" aria-label="Закрыть">×</button>
@@ -516,7 +528,8 @@
 <script src="features-text.js?v=3.1"></script>
 <script src="awards.js?v=royal2" defer></script>
 <script src="background.js?v=push40d" defer></script>
-<script src="app.js?v=40e" defer></script>
+<script src="preview-map.js?v=1" defer></script>
+<script src="app.js?v=40f" defer></script>
 <script src="holiday.js?v=1" defer></script>
 <script>
     (() => {

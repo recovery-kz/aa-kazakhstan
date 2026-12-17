@@ -818,20 +818,60 @@
         for(const ch of JSON.stringify([g.c,g.n]))h=Math.imul(h^ch.charCodeAt(0),16777619);
         return 'legacy-'+(h>>>0).toString(36);
     }
-    async function shareCard(kind,id,text){
-        const url='https://recovery-kz.github.io/aa-kazakhstan/#'+kind+'/'+encodeURIComponent(id);
-        if(navigator.share){
-            try{await navigator.share({text,url});return}
-            catch(e){if(e.name==='AbortError')return}
-        }
-        try{await navigator.clipboard.writeText(url);showAppStatus(linkCopy[curLang][0])}
-        catch{window.prompt(linkCopy[curLang][1],url)}
+    const shareLabels={
+        ru:['Поделиться ссылкой','Отправить картинку','Скачать картинку','Скопировать ссылку','Закрыть','Мессенджер может убрать ссылку у картинки. Её можно скопировать отдельно.','Картинка недоступна. Можно отправить ссылку.'],
+        kz:['Сілтемемен бөлісу','Суретті жіберу','Суретті жүктеп алу','Сілтемені көшіру','Жабу','Мессенджер суретпен бірге сілтемені жібермеуі мүмкін. Оны бөлек көшіруге болады.','Сурет қолжетімсіз. Сілтемемен бөлісуге болады.'],
+        en:['Share link','Share image','Download image','Copy link','Close','Some apps omit the link when sharing an image. You can copy it separately.','Image unavailable. You can still share the link.']
+    };
+    let shareGeneration=0;
+    function shareCard(kind,id){
+        const root='https://recovery-kz.github.io/aa-kazakhstan/';
+        const code=window.AA_PREVIEWS?.[kind+'/'+id];
+        const url=code?root+'p/'+code+(curLang==='ru'?'':'-'+curLang)+'.html':root+'#'+kind+'/'+encodeURIComponent(id);
+        const generation=++shareGeneration;
+        const modal=document.getElementById('share-modal'),find=s=>modal.querySelector(s);
+        const [link,file,save,copy,close,note,failed]=shareLabels[curLang];
+        const pic=find('img'),send=find('#share-file'),download=find('a'),status=find('small');
+        const copyURL=async()=>{
+            try{await navigator.clipboard.writeText(url);status.textContent=linkCopy[curLang][0]}
+            catch{window.prompt(linkCopy[curLang][1],url)}
+        };
+        find('h2').textContent=featureText().share;
+        find('.feature-close').setAttribute('aria-label',close);
+        find('.feature-close').onclick=()=>closeFeatureModal('share-modal');
+        find('#share-link').textContent=link;
+        find('#share-link').hidden=!navigator.share;
+        find('#share-link').onclick=async()=>{
+            try{await navigator.share({url})}catch(e){if(e.name!=='AbortError')await copyURL()}
+        };
+        find('#copy-link').textContent=copy;
+        find('#copy-link').onclick=copyURL;
+        status.textContent='';
+        pic.hidden=send.hidden=download.hidden=true;
+        pic.removeAttribute('src');
+        openFeatureModal('share-modal');
+        if(!code)return;
+        const src='p/'+code+'.jpg';
+        pic.src=src;pic.hidden=false;
+        download.href=src;download.download=code+'.jpg';download.textContent=save;download.hidden=false;
+        fetch(src).then(r=>{
+            if(!r.ok||!r.headers.get('Content-Type')?.startsWith('image/jpeg'))throw Error();
+            return r.blob();
+        }).then(blob=>{
+            if(generation!==shareGeneration||!navigator.canShare||!navigator.share)return;
+            const files=[new File([blob],code+'.jpg',{type:'image/jpeg'})];
+            const payload={files,text:url};
+            if(!navigator.canShare(payload))return;
+            send.textContent=file;send.hidden=false;status.textContent=note;
+            send.onclick=async()=>{
+                try{await navigator.share(payload)}catch(e){if(e.name!=='AbortError')status.textContent=failed}
+            };
+        }).catch(()=>{
+            if(generation===shareGeneration){pic.hidden=download.hidden=true;status.textContent=failed}
+        });
     }
     function shareGroup(g){
-        if(!g)return;
-        const address=g.online?'':localizedGroupAddress(g).trim();
-        const safe=/(?:https?:|www\.|zoom|@|тел\.|уточнять по номеру|(?:\d[\s()-]*){7})/i.test(address)?'':address;
-        return shareCard('group',publicGroupId(g),[g.n,safe?[g.c,safe].filter(Boolean).join(', '):''].filter(Boolean).join('\n'));
+        if(g)shareCard('group',publicGroupId(g));
     }
     function highlightLinked(tab,container){
         if(linkedCard?.tab!==tab)return;
@@ -2302,7 +2342,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             const button=event.target.closest('[data-share-news]');
             if(!button)return;
             const post=currentNewsData?.find(p=>p.id===button.dataset.shareNews);
-            if(post)shareCard('news',post.id,localizedNews(post).title||'');
+            if(post)shareCard('news',post.id);
         });
         const groupList=document.getElementById('list-container');
         groupList.addEventListener('click', event => {
@@ -2345,7 +2385,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.getElementById('whats-new-close').addEventListener('click',()=>{localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');closeFeatureModal('whats-new-modal');setTimeout(()=>showCoachmark('swipe'),350);});
         document.getElementById('coachmark-close').addEventListener('click',dismissCoachmark);
         document.querySelectorAll('.feature-modal').forEach(modal=>modal.addEventListener('click',event=>{if(event.target===modal){if(modal.id==='whats-new-modal')localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');closeFeatureModal(modal.id);}}));
-        document.getElementById('quick-action-grid').addEventListener('click',event=>{const action=event.target.closest('[data-quick-action]');if(!action)return;const group=getGroupById(activeQuickGroupId);if(!group)return;if(action.dataset.quickAction==='favorite')toggleFavorite(activeQuickGroupId);if(action.dataset.quickAction==='calendar'){closeFeatureModal('quick-action-modal');setTimeout(()=>openCalendar(group),0);return;}if(action.dataset.quickAction==='share')shareGroup(group);closeFeatureModal('quick-action-modal');});
+        document.getElementById('quick-action-grid').addEventListener('click',event=>{const action=event.target.closest('[data-quick-action]');if(!action)return;const group=getGroupById(activeQuickGroupId);if(!group)return;if(action.dataset.quickAction==='favorite')toggleFavorite(activeQuickGroupId);if(action.dataset.quickAction==='calendar'){closeFeatureModal('quick-action-modal');setTimeout(()=>openCalendar(group),0);return;}closeFeatureModal('quick-action-modal');if(action.dataset.quickAction==='share')setTimeout(()=>shareGroup(group),0);});
         document.getElementById('calendar-modal').addEventListener('click',event=>{const option=event.target.closest('[data-calendar-mode]');if(option)downloadCalendar(getGroupById(activeCalendarGroupId),option.dataset.calendarMode==='weekly');});
         document.getElementById('date-input').addEventListener('change', e => { updateDate(e.target.value); if (e.target.value) trackEvent('sobriety_date_set', 'counter'); });
         document.getElementById('user-notes').addEventListener('input', e => saveNotes(e.target.value));
