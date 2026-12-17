@@ -1,0 +1,25 @@
+{
+  "name": "royal-reminders",
+  "main": "push/worker.mjs",
+  "compatibility_date": "2025-06-01",
+  "workers_dev": true,
+  "vars": {
+    "APP_ORIGIN": "https://recovery-kz.github.io",
+    "CONTACT": "https://github.com/recovery-kz/aa-kazakhstan"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "royal-reminders",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": false
+  }
+}

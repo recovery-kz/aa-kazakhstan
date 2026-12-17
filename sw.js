@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v3.12';
+const CACHE_VERSION = 'aa-kaz-v3.13';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -51,7 +51,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== IMAGE_CACHE).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== IMAGE_CACHE && key !== 'reminder-locale').map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
@@ -99,13 +99,16 @@ self.addEventListener('fetch', event => {
 });
 
 self.addEventListener('push',event=>{
-  const lang=event.data?.text();
+  event.waitUntil((async()=>{
+  const cache=await caches.open('reminder-locale');
+  const lang=event.data?.text() || await (await cache.match('./reminder-language'))?.text();
   const [title,body]=({
     en:['Reminder','You have a scheduled event.'],
     kz:['Еске салу','Жоспарланған іс-шараңыз бар.'],
     ru:['Напоминание','У вас запланировано событие.']
   })[lang]||['Напоминание','У вас запланировано событие.'];
-  event.waitUntil(self.registration.showNotification(title,{body,tag:'scheduled-event'}));
+  await self.registration.showNotification(title,{body,tag:'scheduled-event'});
+  })());
 });
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
