@@ -15,7 +15,7 @@ function timeline(date, time='', now=new Date()) {
 if(typeof module!=='undefined') { module.exports=timeline; return; }
 const labels={
  ru:['Медали и открытки','Единство','Служение','Выздоровление','Только сегодня','Без символики','Горы','Ночь','Рассвет','Сохранить PNG','Поделиться','Закрыть','Укажите дату трезвости в разделе «Сегодня»','Первая медаль через 24 часа','Время начала (по умолчанию 00:00)','Сегодня','день|дня|дней','часа','трезвости','Не удалось сохранить. Попробуйте ещё раз.'],
- kz:['Медальдар мен ашықхаттар','Бірлік','Қызмет','Сауығу','Тек бүгін','Белгісіз ашықхат','Таулар','Түн','Таң','PNG сақтау','Бөлісу','Жабу','«Бүгін» бөлімінде күнді таңдаңыз','Алғашқы медаль 24 сағаттан кейін','Басталу уақыты (әдепкі 00:00)','Бүгін','күн|күн|күн','сағат','','Қайталап көріңіз.'],
+ kz:['Медальдар мен ашықхаттар','Бірлік','Қызмет','Сауығу','Тек бүгін','Таңбасыз','Таулар','Түн','Таң','PNG сақтау','Бөлісу','Жабу','«Бүгін» бөлімінде күнді таңдаңыз','Алғашқы медаль 24 сағаттан кейін','Басталу уақыты (әдепкі 00:00)','Бүгін','күн|күн|күн','сағат','','Қайталап көріңіз.'],
  en:['Medals & cards','Unity','Service','Recovery','One day at a time','Hide emblem','Mountains','Night','Sunrise','Save PNG','Share','Close','Choose your sobriety date in Today','First medal after 24 hours','Start time (default 00:00)','Today','day|days|days','hours','sober','Please try again.']
 };
 const enamel=['#eceefa','#b42737','#df991d','#00835f','#62b4df','#784eb4','#214aa0','#009797','#872446','#b84e98','#096449','#b9c6d7'];
@@ -104,8 +104,7 @@ function paint(canvas,item,title,t,scene,plain) {
     c.restore();
 }
 
-const byId=id=>document.getElementById(id);
-function openGallery(api,celebrate=false) {
+function openGallery(api) {
     const t=labels[api.lang],date=api.date,now=new Date();
     const dialog=document.createElement('dialog');
     dialog.className='award-view';
@@ -144,6 +143,16 @@ function openGallery(api,celebrate=false) {
             coin.getContext('2d').drawImage(canvas,(1080-coin.width)/2,top,coin.width,coin.height,0,0,coin.width,coin.height);
             coin.className='spin';coin.style.width=coin.width/10.8+'%';
             q('.art').append(coin);
+            for(let i=0;i<28;i++){
+                const star=document.createElement('i');
+                star.className='award-spark';
+                const angle=i*2*Math.PI/28;
+                star.style.setProperty('--dx',Math.cos(angle)*(120+i%5*16)+'px');
+                star.style.setProperty('--dy',Math.sin(angle)*(120+i%5*16)+'px');
+                star.style.animationDelay=(.45+i%4*.07)+'s';
+                star.onanimationend=()=>star.remove();
+                q('.art').append(star);
+            }
             coin.onanimationend=()=>coin.remove();
         }
         file=null;q('.save').disabled=q('.share').disabled=true;
@@ -165,7 +174,7 @@ function openGallery(api,celebrate=false) {
         const b=document.createElement('button');
         b.textContent=api.name(m);b.onclick=()=>choose(i);q('.collection').append(b);
     });
-    scene.onchange=plain.onchange=()=>{q('.spin')?.remove();draw()};
+    scene.onchange=plain.onchange=()=>{q('.art').querySelectorAll('.spin,.award-spark').forEach(e=>e.remove());draw()};
     q('.shape').onclick=()=>{
         canvas.height=canvas.height===1350?1920:canvas.height===1920?1080:1350;
         q('.shape').textContent=canvas.height===1350?'4:5':canvas.height===1920?'9:16':'1:1';
