@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v3.14';
+const CACHE_VERSION = 'aa-kaz-v3.15';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -19,7 +19,7 @@ const APP_SHELL = [
   './styles.css',
   './holiday.css',
   './holiday.js',
-  './assets/royal.png', './assets/velvet.png', './awards.js?v=royal2', './awards.css?v=royal2', './background.js?v=push1',
+  './assets/royal.png', './assets/velvet.png', './awards.js?v=royal2', './awards.css?v=royal2', './background.js?v=push2',
   './app.js',
   './i18n.js',
   './features-text.js',
@@ -100,14 +100,23 @@ self.addEventListener('fetch', event => {
 
 self.addEventListener('push',event=>{
   event.waitUntil((async()=>{
-  const cache=await caches.open('reminder-locale');
-  const lang=event.data?.text() || await (await cache.match('./reminder-language'))?.text();
+  let cache,lang=event.data?.text();
+  try{
+    cache=await caches.open('reminder-locale');
+    lang=lang || await (await cache.match('./reminder-language'))?.text();
+  }catch{ /* still display the default alert */ }
   const [title,body]=({
     en:['Reminder','You have a scheduled event.'],
     kz:['Еске салу','Жоспарланған іс-шараңыз бар.'],
     ru:['Напоминание','У вас запланировано событие.']
   })[lang]||['Напоминание','У вас запланировано событие.'];
-  await self.registration.showNotification(title,{body,tag:'scheduled-event'});
+  let ok=false;
+  try{
+    await self.registration.showNotification(title,{body,tag:'scheduled-event',renotify:true});
+    ok=true;
+  }finally{
+    if(cache)await cache.put('./push-receipt',new Response(JSON.stringify({at:Date.now(),ok})));
+  }
   })());
 });
 self.addEventListener('notificationclick',event=>{
