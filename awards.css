@@ -21,3 +21,9 @@
 
 .award-spark{position:absolute;pointer-events:none;top:44%;left:50%;width:4px;height:4px;border-radius:50%;background:#ffe296;box-shadow:0 0 6px #ffbf3f;animation:spark-out 1.15s ease-out both}
 @keyframes spark-out{0%{opacity:0}40%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+
+.award-view canvas[hidden]{display:none}
+.award-view .art>canvas:first-child{width:auto;height:auto;object-fit:contain}
+.award-view .spin{pointer-events:none}
+.award-view p:empty{display:none}
+.award-view footer button[hidden]{display:none}

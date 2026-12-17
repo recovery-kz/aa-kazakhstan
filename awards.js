@@ -12,103 +12,112 @@ function timeline(date, time='', now=new Date()) {
     }
     return list;
 }
-if(typeof module!=='undefined') { module.exports=timeline; return; }
+if(typeof module!=='undefined') { module.exports=timeline; module.exports.numeral=numeral; return; }
 const labels={
  ru:['Медали и открытки','Единство','Служение','Выздоровление','Только сегодня','Без символики','Горы','Ночь','Рассвет','Сохранить PNG','Поделиться','Закрыть','Укажите дату трезвости в разделе «Сегодня»','Первая медаль через 24 часа','Время начала (по умолчанию 00:00)','Сегодня','день|дня|дней','часа','трезвости','Не удалось сохранить. Попробуйте ещё раз.'],
  kz:['Медальдар мен ашықхаттар','Бірлік','Қызмет','Сауығу','Тек бүгін','Таңбасыз','Таулар','Түн','Таң','PNG сақтау','Бөлісу','Жабу','«Бүгін» бөлімінде күнді таңдаңыз','Алғашқы медаль 24 сағаттан кейін','Басталу уақыты (әдепкі 00:00)','Бүгін','күн|күн|күн','сағат','','Қайталап көріңіз.'],
  en:['Medals & cards','Unity','Service','Recovery','One day at a time','Hide emblem','Mountains','Night','Sunrise','Save PNG','Share','Close','Choose your sobriety date in Today','First medal after 24 hours','Start time (default 00:00)','Today','day|days|days','hours','sober','Please try again.']
 };
-const enamel=['#eceefa','#b42737','#df991d','#00835f','#62b4df','#784eb4','#214aa0','#009797','#872446','#b84e98','#096449','#b9c6d7'];
-function paint(canvas,item,title,t,scene,plain) {
-    const c=canvas.getContext('2d'), h=canvas.height;
-    c.save();
-    const gradient=(x,y,X,Y,colors)=>{
-        const g=c.createLinearGradient(x,y,X,Y);
-        colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));
-        return g;
-    };
-    const sky=[['#174c84','#8dcceb','#ffdfae'],['#040d28','#194574','#c3defe'],['#673d64','#ee8d61','#ffebba']][scene];
-    c.fillStyle=gradient(0,0,0,h*.39,sky);
-    c.fillRect(0,0,1080,h);
-    function disk(x,y,r,color) {
-        c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
+const texts={
+    ru:['БУДЬ ВЕРЕН САМОМУ СЕБЕ','Перевернуть медаль','Изумруд','Сапфир','Рубин','Аметист','Чёрное золото','Повторить загрузку'],
+    kz:['ӨЗІҢЕ АДАЛ БОЛ','Медальді аудару','Зүбәржат','Жақұт','Лағыл','Аметист','Қара алтын','Қайта жүктеу'],
+    en:['TO THINE OWN SELF BE TRUE','Flip medal','Emerald','Sapphire','Ruby','Amethyst','Black gold','Retry loading']
+};
+function numeral(m){
+    if(m.unit!=='years')return String(m.value);
+    let n=m.value,out='';
+    for(const [v,s] of [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']]){
+        while(n>=v){out+=s;n-=v}
     }
-    c.shadowBlur=70;c.shadowColor='#fff4bb';
-    disk(scene===1?190:810,h*.135,48,'#fff6db');c.shadowBlur=0;
-    let seed=41;
-    const rand=()=> (seed=seed*16807%2147483647)/2147483647;
-    for(let layer=0;layer<4;layer++) {
-        const points=[];
-        for(let i=0;i<=90;i++) {
-            const x=i*12, y=h*(.215+layer*.068)+Math.sin(i*.17+layer)*45+Math.sin(i*.42)*19+rand()*19;
-            points.push([x,y]);
-        }
-        c.beginPath();c.moveTo(0,h);points.forEach(p=>c.lineTo(...p));c.lineTo(1080,h);
-        c.fillStyle=gradient(0,h*(.15+layer*.068),0,h*.62,
-           [layer===0?'#fff5ee':['','#486687','#203e5d','#0c233b'][layer],'#071423']);
-        c.fill();
-        if(!layer) points.forEach(([x,y],i)=>{
-            if(i%5 || y>h*.21)return;
-            c.fillStyle='#5a7292';c.beginPath();c.moveTo(x,y);c.lineTo(x+76,y+110);c.lineTo(x+13,y+62);c.fill();
-        });
-    }
-    c.textAlign='center';c.textBaseline='middle';
-    const cy=h*.44, r=Math.min(380,h*.278);
-    if(!plain) {
-        c.save();c.translate(540,cy);c.scale(r/360,r/360);
-        const annual=item.unit==='years', silver=!annual && (item.value===24||item.value===11);
-        const colors=silver?['#62687a','#ffffff','#9ca7ba','#fcfcff','#596274']:
-            annual && item.value%5?['#683119','#ffd7a0','#98562e','#ffd199','#5d321d']:
-            ['#8a510d','#fff4bb','#c48622','#ffe59a','#70420b'];
-        const metal=gradient(-265,-260,258,266,colors);
-        c.shadowColor='#000a';c.shadowBlur=36;c.shadowOffsetY=20;
-        disk(0,0,357,metal);c.shadowBlur=c.shadowOffsetY=0;
-        for(let i=0;i<160;i++) {
-            c.rotate(Math.PI/80);c.fillStyle='#22180d88';c.fillRect(-2,344,3,12);
-        }
-        disk(0,0,341,'#31221e');disk(0,0,337,metal);
-        disk(0,0,249,'#352918');disk(0,0,243,metal);
-        c.beginPath();c.moveTo(0,-237);c.lineTo(206,119);c.lineTo(-206,119);c.closePath();
-        c.fillStyle=gradient(0,-238,0,154,[annual?colors[2]:enamel[item.value%24],'#151623']);
-        c.fill();c.lineWidth=10;c.strokeStyle=metal;c.stroke();
-        for(let i=0;i<17000;i++) {
-            const a=rand()*6.283,b=337*Math.sqrt(rand());
-            c.fillStyle=i%2?'#0002':'#fff3';c.fillRect(Math.cos(a)*b,Math.sin(a)*b,1.6,1.6);
-        }
-        c.shadowColor='#351907';c.shadowOffsetY=3;c.shadowBlur=3;
-        c.fillStyle='#fff4ce';c.font='bold 146px Georgia,serif';
-        c.fillText(item.value,0,41,186);
-        c.shadowBlur=c.shadowOffsetY=0;
-        c.fillStyle='#201712';c.font='bold 38px Georgia,serif';
-        function arc(word,mid,dir) {
-            const chars=[...word.toUpperCase()],step=dir*Math.min(.111,1.78/chars.length);
-            chars.forEach((ch,i)=>{
-                const a=mid+(i-(chars.length-1)/2)*step;
-                c.save();c.rotate(a);c.translate(0,-291);if(dir<0)c.rotate(Math.PI);
-                c.fillText(ch,0,0,28);c.restore();
-            });
-        }
-        arc(t[1],-.73,1);arc(t[2],.73,1);arc(t[3],Math.PI,-1);
-        for(const a of [0,1.63,-1.63])disk(291*Math.sin(a),-291*Math.cos(a),7,'#482d17');
-        c.restore();
-    }
-    const base=plain?h*.55:cy+r+86;
-    c.fillStyle='#fff2ce';c.font='bold 83px Georgia,serif';c.fillText(title,540,base,980);
-    c.font='italic 47px Georgia,serif';c.fillText(t[4],540,base+85,930);
-    c.strokeStyle='#d7af70';c.lineWidth=5;
-    for(const dir of [-1,1]) {
-        c.save();c.translate(540,h-60);c.scale(dir,1);
-        c.beginPath();c.moveTo(0,0);c.bezierCurveTo(80,-90,94,55,154,-6);
-        c.bezierCurveTo(199,-60,106,-49,139,-13);c.moveTo(165,-8);c.lineTo(390,-8);c.stroke();c.restore();
-    }
-    c.restore();
+    return out;
 }
-
+function image(name){
+    return new Promise((resolve,reject)=>{
+        const img=new Image();
+        img.onload=()=>resolve(img);
+        img.onerror=reject;
+        img.src='assets/'+name+'.png';
+    });
+}
+// Remap green velvet and enamel only. Preserve the highlights and gold leaf.
+function tint(c,w,h,scene){
+    if(!scene)return;
+    const frame=c.getImageData(0,0,w,h),p=frame.data;
+    for(let i=0;i<p.length;i+=4){
+        const r=p[i],g=p[i+1],b=p[i+2];
+        if(g<=r || b>g*1.35)continue;
+        const v=g-r;
+        if(scene===1){p[i+1]=r+v*.34;p[i+2]=g*1.16}
+        if(scene===2){p[i]=g*1.17;p[i+1]=r;p[i+2]=r+v*.17}
+        if(scene===3){p[i]=r+v*.69;p[i+1]=r+v*.12;p[i+2]=g*1.16}
+        if(scene===4){p[i]=r+v*.52;p[i+1]=r+v*.47;p[i+2]=r+v*.4}
+    }
+    c.putImageData(frame,0,0);
+}
+function paint(canvas,item,label,lang,scene,plain,reverse,images){
+    const c=canvas.getContext('2d'),h=canvas.height,t=labels[lang];
+    const y=410+(h-1080)*.42;
+    c.drawImage(images[0],0,0,1080,h);
+    c.textAlign='center';c.textBaseline='middle';
+    function gold(str,x,yy,size,width,angle=0){
+        c.save();c.translate(x,yy);c.rotate(angle);
+        c.font='bold '+size+'px Georgia, "Times New Roman", serif';
+        const g=c.createLinearGradient(0,-size*.42,0,size*.45);
+        ['#ffca5e','#fffbd9','#efad37','#fff4b8','#d68a21'].forEach((a,i)=>g.addColorStop(i/4,a));
+        c.shadowColor='#000';c.shadowBlur=6;c.shadowOffsetY=4;
+        c.lineWidth=Math.max(1,size*.028);c.strokeStyle='#512300';c.strokeText(str,0,1,width);
+        c.fillStyle=g;c.fillText(str,0,0,width);c.restore();
+    }
+    function circle(radius){
+        c.beginPath();c.arc(540,y,radius,0,Math.PI*2);
+    }
+    if(!plain){
+        c.save();circle(375);c.shadowColor='#000';c.shadowBlur=35;c.shadowOffsetY=15;c.fill();c.restore();
+        c.save();circle(377);c.clip();c.drawImage(images[1],0,y-410,1080,1080);c.restore();
+    }
+    tint(c,1080,h,scene);
+    if(reverse && !plain){
+        const g=c.createLinearGradient(290,y-180,780,y+160);
+        ['#995116','#fbd486','#ffebaf','#edb85a','#995116'].forEach((s,i)=>g.addColorStop(i/4,s));
+        circle(287);c.fillStyle=g;c.fill();c.strokeStyle='#744619';c.lineWidth=4;c.stroke();
+        const prayer=window.AA_I18N[lang].prayer.trim().split(/\s+/);
+        let lines,size;
+        for(size=37;size>=16;size--){
+            c.font='bold '+size+'px Georgia,serif';lines=[''];
+            for(const word of prayer){
+                const n=lines.length-1,next=(lines[n]+' '+word).trim();
+                if(c.measureText(next).width>438)lines.push(word);else lines[n]=next;
+            }
+            if(lines.length*size*1.21<=352)break;
+        }
+        c.fillStyle='#381b0a';
+        lines.forEach((line,i)=>{
+            const dy=(i-(lines.length-1)/2)*size*1.21;
+            c.fillText(line,540,y+dy,2*Math.sqrt(256**2-dy**2));
+        });
+    }else if(!plain){
+        const motto=[...texts[lang][0]];
+        const step=Math.min(.166,3.48/motto.length);
+        motto.forEach((ch,i)=>{
+            const a=(i-(motto.length-1)/2)*step;
+            gold(ch,540+259*Math.sin(a),y-259*Math.cos(a),34,step*244,a);
+        });
+        gold(t[1].toUpperCase(),403,y-92,33,207,-Math.PI/3);
+        gold(t[2].toUpperCase(),677,y-92,33,207,Math.PI/3);
+        gold(t[3].toUpperCase(),540,y+169,35,340);
+        const number=numeral(item);
+        gold(number,540,y+15,number.length<=2?142:number.length<=4?101:76,number.length<=2?156:190);
+    }
+    const title=lang==='kz'?'Сергектік мерзімі · '+label:label+' '+t[18];
+    gold(title,540,plain?h*.46:y+438+(h-1080)*.16,plain?84:72,plain?740:905);
+    if(plain || h>1080)gold(t[4],540,plain?h*.57:h*.80,43,680);
+    return y;
+}
 function openGallery(api) {
     const t=labels[api.lang],date=api.date,now=new Date();
     const dialog=document.createElement('dialog');
     dialog.className='award-view';
-    dialog.innerHTML='<button class="dismiss"></button><h2></h2><label><span></span> <input type="time"></label><p></p><section><div class="collection"></div><div class="art"><canvas width="1080" height="1350"></canvas></div><footer><select></select><button class="shape">4:5</button><label><input type="checkbox"> '+t[5]+'</label><button class="save">'+t[9]+'</button><button class="share">'+t[10]+'</button></footer></section>';
+    dialog.innerHTML='<button class="dismiss"></button><h2></h2><label><span></span> <input type="time"></label><p></p><section><div class="collection"></div><div class="art"><canvas width="1080" height="1080"></canvas></div><footer><select></select><button class="flip" type="button"></button><button class="shape">1:1</button><label><input type="checkbox"> '+t[5]+'</label><button class="save">'+t[9]+'</button><button class="share">'+t[10]+'</button></footer></section>';
     const q=s=>dialog.querySelector(s);
     q('h2').textContent=t[0];q('span').textContent=t[14];
     q('.dismiss').textContent=t[11];q('.dismiss').onclick=()=>dialog.close();
@@ -127,19 +136,28 @@ function openGallery(api) {
     const days=Math.floor((now-new Date(date+'T'+(api.time||'00:00')))/DAY);
     earned.push({value:days,unit:'days'});
     const canvas=q('canvas'),scene=q('select'),plain=q('[type=checkbox]');
-    scene.setAttribute('aria-label',t.slice(6,9).join(', '));
-    t.slice(6,9).forEach((name,i)=>scene.add(new Option(name,i)));
-    let selected=0,file,revision=0;
+    const words=texts[api.lang],flip=q('.flip'),colors=words.slice(2,7);
+    scene.setAttribute('aria-label',colors.join(', '));
+    colors.forEach((name,i)=>scene.add(new Option(name,i)));
+    let selected=0,file,revision=0,reverse=false,images;
+    flip.textContent=words[1];
+    flip.onclick=()=>{reverse=!reverse;draw(true)};
+    canvas.onclick=()=>{if(!flip.hidden)flip.click()};
     function draw(animate=false) {
         const item=earned[selected],label=api.name(item),version=++revision;
         const hide=plain.checked || item.unit==='days';
         plain.disabled=item.unit==='days';
-        canvas.setAttribute('aria-label',label);
-        paint(canvas,item,[label,t[18]].join(' ').trim(),t,+scene.value,hide);
+        flip.hidden=hide;
+        flip.setAttribute('aria-pressed',String(reverse && !hide));
+        q('.art').querySelectorAll('.spin,.award-spark').forEach(el=>el.remove());
+        canvas.setAttribute('aria-label',label+(reverse&&!hide?' '+window.AA_I18N[api.lang].prayer:''));
+        if(!images)return;
+        const center=paint(canvas,item,label,api.lang,+scene.value,hide,reverse,images);
         if(animate && !hide && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             const coin=document.createElement('canvas');
-            coin.width=coin.height=Math.min(760,canvas.height*.556);
-            const top=canvas.height*.44-coin.height/2;
+            coin.width=coin.height=754;
+            const top=center-coin.height/2;
+            coin.style.top=center/canvas.height*100+'%';
             coin.getContext('2d').drawImage(canvas,(1080-coin.width)/2,top,coin.width,coin.height,0,0,coin.width,coin.height);
             coin.className='spin';coin.style.width=coin.width/10.8+'%';
             q('.art').append(coin);
@@ -167,7 +185,7 @@ function openGallery(api) {
     function choose(i) {
         selected=i;
         [...q('.collection').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-        scene.value=String(earned[i].unit==='hours'?1:earned[i].unit==='years'?2:0);
+        reverse=false;
         q('.spin')?.remove();draw(true);
     }
     earned.forEach((m,i)=>{
@@ -187,7 +205,20 @@ function openGallery(api) {
     q('.share').onclick=async()=>{
         try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')q('p').textContent=t[19]}
     };
+    q('.save').disabled=q('.share').disabled=true;
+    canvas.hidden=true;
     choose(0);
+    function loadArt(){
+        q('p').textContent='…';
+        Promise.all([image('velvet'),image('royal')]).then(result=>{
+            if(!dialog.open)return;
+            images=result;canvas.hidden=false;q('p').textContent='';draw(true);
+        }).catch(()=>{
+            const b=document.createElement('button');
+            b.textContent=words[7];b.onclick=loadArt;q('p').replaceChildren(b);
+        });
+    }
+    loadArt();
 }
 window.Awards={timeline,labels,openGallery};
 })();
