@@ -73,6 +73,34 @@ const iso=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String
 await page.locator('#btn-c').click();
 await page.locator('#date-input').fill(iso);await page.locator('#date-input').dispatchEvent('change');
 assert((await page.locator('#anniversary-card').innerText()).includes('1 год'));
+// Actual mobile gallery, localised obverse, prayer and PNG at each language.
+await page.emulateMedia({reducedMotion:'reduce'});
+for(const [lang,word,color] of [['en','UNITY','1'],['kz','БІРЛІК','3'],['ru','ЕДИНСТВО','0']]){
+    await page.locator('#l-'+lang).click();
+    await page.locator('#btn-p').click();
+    await page.evaluate(()=>{
+        window.lines=[];
+        const proto=CanvasRenderingContext2D.prototype;
+        if(!window.realFill){
+            window.realFill=proto.fillText;
+            proto.fillText=function(...args){window.lines.push(args[0]);return window.realFill.apply(this,args)};
+        }
+    });
+    await page.locator('#awards-open').click();
+    const gallery=page.locator('.award-view');
+    await gallery.locator('select').selectOption(color);
+    await page.waitForFunction(()=>document.querySelector('.award-view .save')?.disabled===false);
+    assert(await page.evaluate(w=>window.lines.includes(w)&&window.lines.includes('I'),word));
+    await gallery.locator('canvas').first().screenshot({path:'test-results/royal-'+lang+'.png'});
+    await gallery.locator('.flip').click();
+    await page.waitForFunction(()=>!document.querySelector('.award-view .save').disabled);
+    assert(await page.evaluate(l=>window.lines.join(' ').includes(window.AA_I18N[l].prayer.replace(/\\s+/g,' ')),lang));
+    const download=page.waitForEvent('download');
+    await gallery.locator('.save').click();
+    assert.equal((await download).suggestedFilename(),'card.png');
+    await gallery.locator('.dismiss').click();
+    await page.locator('#btn-c').click();
+}
 await page.locator('[data-anniversary="close"]').click();
 assert(!await page.locator('#anniversary-card').isVisible());
 
