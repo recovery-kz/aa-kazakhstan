@@ -2,7 +2,22 @@
 .holiday-layer { position: fixed; inset: 0; z-index: 1500; pointer-events: none; overflow: hidden; }
 .holiday-layer[hidden] { display: none; }
 .holiday-layer * { pointer-events: none; }
-.holiday-snow { position: absolute; inset: 0; }
+.holiday-snow { position: absolute; inset: 0; overflow: hidden; }
+.holiday-flake {
+  position: absolute; top: -12px; left: var(--x);
+  width: var(--s); height: var(--s); border-radius: 50%;
+  background: #fff; opacity: var(--o);
+  animation: holiday-fall var(--d) linear var(--delay) infinite;
+  will-change: transform;
+}
+body:not(.dark-mode) .holiday-flake { background: rgb(150, 175, 205); }
+.holiday-paused .holiday-flake { animation-play-state: paused; }
+@keyframes holiday-fall {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(calc(var(--drift) * -0.6), 52vh, 0); }
+  100% { transform: translate3d(var(--drift), calc(100vh + 24px), 0); }
+}
+@media (prefers-reduced-motion: reduce) { .holiday-snow { display: none; } }
 
 .holiday-garland { position: absolute; line-height: 0; }
 .holiday-garland svg { display: block; overflow: visible; }

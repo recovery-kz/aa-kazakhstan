@@ -36,63 +36,38 @@
   }
 
   // ---------- Снег ----------
-  let canvas = null, ctx = null, flakes = [], frame = 0, running = false;
+  // Снежинки — отдельные элементы с CSS-анимацией. Раньше снег рисовался на canvas,
+  // и на части Android-телефонов на стыках холста оставались белые полосы.
+  let snowField = null;
 
-  function makeFlake(width, height, fromTop) {
-    const r = Math.random() * 2.4 + 0.8;
-    return {
-      x: Math.random() * width,
-      y: fromTop ? -10 - Math.random() * height * 0.3 : Math.random() * height,
-      r,
-      speed: r * 0.35 + Math.random() * 0.4,
-      drift: Math.random() * 0.6 - 0.3,
-      phase: Math.random() * Math.PI * 2,
-      alpha: Math.random() * 0.5 + 0.45
-    };
-  }
-
-  function resizeCanvas() {
-    if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(window.innerWidth * dpr);
-    canvas.height = Math.round(window.innerHeight * dpr);
-    canvas.style.width = window.innerWidth + 'px';
-    canvas.style.height = window.innerHeight + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(Math.min(70, Math.max(28, window.innerWidth * window.innerHeight / 9000)));
-    flakes = Array.from({ length: count }, () => makeFlake(window.innerWidth, window.innerHeight, false));
-  }
-
-  function drawSnow() {
-    if (!running || !ctx) return;
-    const w = window.innerWidth, h = window.innerHeight;
-    ctx.clearRect(0, 0, w, h);
-    // В светлой теме белый снег не виден — рисуем его голубовато-серым.
-    const tint = document.body.classList.contains('dark-mode') ? '255,255,255' : '150,175,205';
-    for (const f of flakes) {
-      f.phase += 0.01;
-      f.y += f.speed;
-      f.x += f.drift + Math.sin(f.phase) * 0.3;
-      if (f.y > h + 6) Object.assign(f, makeFlake(w, h, true));
-      if (f.x < -6) f.x = w + 6;
-      if (f.x > w + 6) f.x = -6;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${tint},${f.alpha})`;
-      ctx.fill();
+  function buildSnow() {
+    snowField = document.createElement('div');
+    snowField.className = 'holiday-snow';
+    const area = window.innerWidth * window.innerHeight;
+    const count = Math.round(Math.min(48, Math.max(24, area / 12000)));
+    const rand = (min, max) => min + Math.random() * (max - min);
+    for (let i = 0; i < count; i += 1) {
+      const flake = document.createElement('span');
+      flake.className = 'holiday-flake';
+      const duration = rand(9, 18);
+      flake.style.setProperty('--x', rand(0, 100).toFixed(2) + '%');
+      flake.style.setProperty('--s', rand(2, 6).toFixed(1) + 'px');
+      flake.style.setProperty('--o', rand(0.45, 0.95).toFixed(2));
+      flake.style.setProperty('--d', duration.toFixed(1) + 's');
+      flake.style.setProperty('--delay', (-rand(0, duration)).toFixed(1) + 's');
+      flake.style.setProperty('--drift', rand(-40, 40).toFixed(0) + 'px');
+      snowField.appendChild(flake);
     }
-    frame = requestAnimationFrame(drawSnow);
+    return snowField;
   }
 
   function startSnow() {
-    if (running || reduceMotion || document.hidden) return;
-    running = true;
-    frame = requestAnimationFrame(drawSnow);
+    if (!layer || reduceMotion || document.hidden) return;
+    layer.classList.remove('holiday-paused');
   }
 
   function stopSnow() {
-    running = false;
-    cancelAnimationFrame(frame);
+    if (layer) layer.classList.add('holiday-paused');
   }
 
   // ---------- Гирлянды и ветки ----------
@@ -133,15 +108,12 @@
     layer = document.createElement('div');
     layer.className = 'holiday-layer';
     layer.setAttribute('aria-hidden', 'true');
-    canvas = document.createElement('canvas');
-    canvas.className = 'holiday-snow';
-    ctx = canvas.getContext('2d');
     const top = document.createElement('div'); top.className = 'holiday-garland holiday-garland-top';
     const left = document.createElement('div'); left.className = 'holiday-garland holiday-garland-left';
     const right = document.createElement('div'); right.className = 'holiday-garland holiday-garland-right';
     const bl = document.createElement('div'); bl.className = 'holiday-branch holiday-branch-left'; bl.innerHTML = BRANCH_SVG;
     const br = document.createElement('div'); br.className = 'holiday-branch holiday-branch-right'; br.innerHTML = BRANCH_SVG;
-    layer.append(canvas, top, left, right, bl, br);
+    layer.append(buildSnow(), top, left, right, bl, br);
     document.body.appendChild(layer);
     layoutDecorations();
   }
@@ -158,7 +130,6 @@
     layer.querySelector('.holiday-garland-top').innerHTML = garlandSvg(window.innerWidth + 34, true);
     layer.querySelector('.holiday-garland-left').innerHTML = garlandSvg(sideLength, false);
     layer.querySelector('.holiday-garland-right').innerHTML = garlandSvg(sideLength, false);
-    resizeCanvas();
   }
 
   function apply() {
