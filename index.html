@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+    <script>
+        if (/^#(group|news)\//.test(location.hash)) {
+            window.initialCardHash=location.hash;
+            history.replaceState(history.state,'',location.pathname+location.search);
+        }
+    </script>
     <!--
       Анонимная статистика GoatCounter: без cookies, без хранения IP, без рекламных трекеров.
       Считает только количество запусков и нажатий. Чтобы включить, зарегистрируйте сайт
@@ -22,7 +28,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
 
-    <link rel="stylesheet" href="styles.css?v=40c">
+    <link rel="stylesheet" href="styles.css?v=40e">
     <link rel="stylesheet" href="awards.css?v=31">
     <link rel="stylesheet" href="holiday.css?v=1">
 <script>
@@ -510,7 +516,7 @@
 <script src="features-text.js?v=3.1"></script>
 <script src="awards.js?v=royal2" defer></script>
 <script src="background.js?v=push40d" defer></script>
-<script src="app.js?v=40c" defer></script>
+<script src="app.js?v=40e" defer></script>
 <script src="holiday.js?v=1" defer></script>
 <script>
     (() => {

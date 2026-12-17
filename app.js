@@ -805,21 +805,68 @@
         return schedule.matchesSearch(g, query);
     }
 
-    function groupShareText(g) {
-        const phone = Array.isArray(g.p) ? g.p.join(' · ') : getPrimaryPhone(g);
-        const map = g.online ? '' : build2GISLink(g);
-        const online = g.online ? (g.a||g.z||'') : (g.z||'');
-        return [g.n,g.c,g.online?featureText().formatOnline:localizedGroupAddress(g),localizeSchedule(g.t),localizedGroupNote(g),phone,map,online,(curLang==='kz'?'Қазақстан АА':curLang==='en'?'AA Kazakhstan':'АА Казахстана')+': https://recovery-kz.github.io/aa-kazakhstan/',curLang==='kz'?'Жиналыстар уақыты: Қазақстан (UTC+5)':curLang==='en'?'Meeting times: Kazakhstan (UTC+5)':'Время собраний: Казахстан (UTC+5)'].filter(Boolean).join('\n');
+    const linkCopy={
+        ru:['Ссылка скопирована','Скопируйте ссылку','Группа по этой ссылке недоступна','Новость по этой ссылке недоступна'],
+        kz:['Сілтеме көшірілді','Сілтемені көшіріңіз','Бұл сілтемедегі топ қолжетімсіз','Бұл сілтемедегі жаңалық қолжетімсіз'],
+        en:['Link copied','Copy this link','This group is unavailable','This post is unavailable']
+    };
+    let linkedCard=null;
+    function publicGroupId(g){
+        if(g.shareId)return g.shareId;
+        // Older offline data and newly added records without a permanent ID.
+        let h=2166136261;
+        for(const ch of JSON.stringify([g.c,g.n]))h=Math.imul(h^ch.charCodeAt(0),16777619);
+        return 'legacy-'+(h>>>0).toString(36);
     }
-
-    async function shareGroup(g) {
-        if (!g) return;
-        const text = groupShareText(g);
-        try {
-            if (navigator.share) await navigator.share({title:g.n,text});
-            else if (navigator.clipboard) { await navigator.clipboard.writeText(text); showAppStatus(featureText().shared); }
-            trackEvent('group_share',g.n);
-        } catch (error) { if (error?.name !== 'AbortError') console.error('Group share failed:',error); }
+    async function shareCard(kind,id,text){
+        const url='https://recovery-kz.github.io/aa-kazakhstan/#'+kind+'/'+encodeURIComponent(id);
+        if(navigator.share){
+            try{await navigator.share({text,url});return}
+            catch(e){if(e.name==='AbortError')return}
+        }
+        try{await navigator.clipboard.writeText(url);showAppStatus(linkCopy[curLang][0])}
+        catch{window.prompt(linkCopy[curLang][1],url)}
+    }
+    function shareGroup(g){
+        if(!g)return;
+        const address=g.online?'':localizedGroupAddress(g).trim();
+        const safe=/(?:https?:|www\.|zoom|@|тел\.|уточнять по номеру|(?:\d[\s()-]*){7})/i.test(address)?'':address;
+        return shareCard('group',publicGroupId(g),[g.n,safe?[g.c,safe].filter(Boolean).join(', '):''].filter(Boolean).join('\n'));
+    }
+    function highlightLinked(tab,container){
+        if(linkedCard?.tab!==tab)return;
+        const matches=[...container.querySelectorAll('[data-link-id]')].filter(el=>el.dataset.linkId===linkedCard.id);
+        if(matches.length===1){
+            const card=matches[0];
+            card.classList.add('linked-card');
+            if(card!==container.firstElementChild){
+                const divider=card.previousElementSibling;
+                if(divider?.classList.contains('ornament-divider'))container.prepend(card,divider);
+                else container.prepend(card);
+            }
+        }else{
+            const error=document.createElement('div');
+            error.className='card link-unavailable';
+            error.setAttribute('role','status');
+            error.textContent=linkCopy[curLang][tab==='groups'?2:3];
+            container.prepend(error);
+        }
+    }
+    function openCardLink(hash){
+        const m=/^#(group|news)\/(.*)$/.exec(hash);
+        if(!m)return false;
+        let id='';
+        try{id=decodeURIComponent(m[2])}catch{}
+        const tab=m[1]==='group'?'groups':'news';
+        if(tab==='groups'&&id.startsWith('legacy-')){
+            const matched=data.filter(g=>publicGroupId({...g,shareId:null})===id);
+            if(matched.length===1)id=publicGroupId(matched[0]);
+        }
+        linkedCard={tab,id};
+        if(tab==='groups')resetGroupsToRoot();
+        goTo(tab,null,true);
+        history.replaceState({aaApp:true,tab,overlay:null},'',location.pathname+location.search);
+        return true;
     }
 
     function openFeatureModal(id) {
@@ -879,13 +926,19 @@
         return result;
     }
 
+    function calendarDescription(g) {
+        const phone = Array.isArray(g.p) ? g.p.join(' · ') : getPrimaryPhone(g);
+        const map = g.online ? '' : build2GISLink(g);
+        const online = g.online ? (g.a||g.z||'') : (g.z||'');
+        return [g.n,g.c,g.online?featureText().formatOnline:localizedGroupAddress(g),localizeSchedule(g.t),localizedGroupNote(g),phone,map,online,(curLang==='kz'?'Қазақстан АА':curLang==='en'?'AA Kazakhstan':'АА Казахстана')+': https://recovery-kz.github.io/aa-kazakhstan/',curLang==='kz'?'Жиналыстар уақыты: Қазақстан (UTC+5)':curLang==='en'?'Meeting times: Kazakhstan (UTC+5)':'Время собраний: Казахстан (UTC+5)'].filter(Boolean).join('\n');
+    }
     function downloadCalendar(g, weekly) {
         const next = getNextMeeting(g,false);
         if (!next) return;
         const occurrences=weekly ? (g.sc||[]).map(slot=>schedule.nextMeeting({...g,sc:[slot]},false)) : [next];
         const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AA Kazakhstan//App//RU','CALSCALE:GREGORIAN','X-WR-TIMEZONE:Asia/Almaty'];
         occurrences.filter(Boolean).forEach((meeting,index)=>{
-            lines.push('BEGIN:VEVENT',`UID:${Date.now()}-${index}-${Math.random().toString(36).slice(2)}@aa-kazakhstan`,`DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(meeting.start)}`,`DTEND:${icsDate(meeting.end)}`,`SUMMARY:${icsEscape(g.n)}`,`LOCATION:${icsEscape(g.a||g.z||'')}`,`DESCRIPTION:${icsEscape(groupShareText(g)+'\n'+(curLang==='kz'?'Уақыт: Қазақстан (UTC+5)':curLang==='en'?'Time: Kazakhstan (UTC+5)':'Время: Казахстан (UTC+5)'))}`);
+            lines.push('BEGIN:VEVENT',`UID:${Date.now()}-${index}-${Math.random().toString(36).slice(2)}@aa-kazakhstan`,`DTSTAMP:${icsDate(new Date())}`,`DTSTART:${icsDate(meeting.start)}`,`DTEND:${icsDate(meeting.end)}`,`SUMMARY:${icsEscape(g.n)}`,`LOCATION:${icsEscape(g.a||g.z||'')}`,`DESCRIPTION:${icsEscape(calendarDescription(g)+'\n'+(curLang==='kz'?'Уақыт: Қазақстан (UTC+5)':curLang==='en'?'Time: Kazakhstan (UTC+5)':'Время: Казахстан (UTC+5)'))}`);
             if(weekly) lines.push('RRULE:FREQ=WEEKLY');
             lines.push('END:VEVENT');
         });
@@ -1358,10 +1411,10 @@
         if (map) actions.push(`<a href="${map}" target="_blank" rel="noopener noreferrer" class="group-action" data-track="map_open" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${d.route}</a>`);
         if (online) actions.push(`<a href="${escapeHtml(online)}" target="_blank" rel="noopener noreferrer" class="group-action${actions.length % 2 === 0 ? ' full' : ''}" data-online-action="true" data-track="open_online" data-group="${escapeHtml(g.n)}" data-city="${escapeHtml(g.c)}">${g.chat ? d.openChat : d.openZoom}</a>`);
         if (part === 'more') actions.length = 0;
+        if(part==='main')actions.push(`<button type="button" class="group-action share full" data-group-action="share" data-group-id="${escapeHtml(getGroupId(g))}">${featureText().share}</button>`);
         if (part === 'main') return actions.join('');
         const groupId=escapeHtml(getGroupId(g));
         actions.push(`<button type="button" class="group-action calendar" data-group-action="calendar" data-group-id="${groupId}">${featureText().inCalendar}</button>`);
-        actions.push(`<button type="button" class="group-action share" data-group-action="share" data-group-id="${groupId}">${featureText().share}</button>`);
         return actions.join('');
     }
 
@@ -1369,7 +1422,8 @@
         if (!TAB_ORDER.includes(tab)) return;
         const previousTab = getActiveTab();
 
-        trackEvent('open_tab', tab, direction ? { navigation_method: 'swipe', swipe_direction: direction } : {});
+        if(linkedCard?.tab!==tab)linkedCard=null;
+        if(!linkedCard)trackEvent('open_tab', tab, direction ? { navigation_method: 'swipe', swipe_direction: direction } : {});
         document.querySelectorAll('.content-section').forEach(section => {
             section.classList.remove('active', 'swipe-from-right', 'swipe-from-left');
         });
@@ -1389,7 +1443,7 @@
         // Подсказка привязана к своему разделу и не должна «переезжать» на другие вкладки.
         const coachmark = document.getElementById('coachmark');
         if (coachmark?.classList.contains('show') && !(tab === 'groups' && coachmark.dataset.kind === 'favorite')) coachmark.classList.remove('show');
-        if (tab === 'groups') { renderGroups(); setTimeout(()=>{ if (getActiveTab() === 'groups') showCoachmark('favorite'); },500); }
+        if (tab === 'groups') { renderGroups(); setTimeout(()=>{ if (!linkedCard && getActiveTab() === 'groups') showCoachmark('favorite'); },500); }
         window.scrollTo(0, 0);
         if (!fromHistory && tab !== previousTab) pushAppHistory();
     }
@@ -1777,7 +1831,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
             const meetingState=getTodayMeetingState(g);
             const stateClass=meetingState.live?' meeting-live':meetingState.past?' meeting-past':'';
             return `
-                <div class="card group-card${isFavorite ? ' favorite' : ''}${stateClass}" data-group-card-id="${escapeHtml(groupId)}">
+                <div class="card group-card${isFavorite ? ' favorite' : ''}${stateClass}" data-link-id="${escapeHtml(publicGroupId(g))}" data-group-card-id="${escapeHtml(groupId)}">
                     <div class="group-card-head">
                         <div class="group-card-main">
                             ${getGroupStatus(g)}
@@ -1803,6 +1857,7 @@ ${curLang === 'en' ? i18n.en.literatureShare : curLang === 'kz' ? 'Қазақс�
                     </details>
                 </div>`;
         }).join('');
+        highlightLinked('groups',c);
     }
 
     function rebuildCityOptions() {
@@ -2038,6 +2093,7 @@ function closeFirstTimeInfo(fromHistory = false) {
                     ${curLang === 'kz' ? 'Әзірге жаңалықтар жоқ.' : curLang === 'en' ? i18n.en.newsEmpty : 'Пока новостей нет.'}
                 </div>
             `;
+            highlightLinked('news',container);
             return false;
         }
 
@@ -2073,7 +2129,7 @@ function closeFirstTimeInfo(fromHistory = false) {
                 : '';
 
             return `
-                <article class="card news-card" data-news-id="${escapeHtml(post.id || '')}">
+                <article class="card news-card" data-link-id="${escapeHtml(rawPost.id)}" data-news-id="${escapeHtml(post.id || '')}">
                     ${total ? `
                         <div class="news-carousel-wrap">
                             <div class="news-carousel">${slides}</div>
@@ -2092,12 +2148,14 @@ function closeFirstTimeInfo(fromHistory = false) {
                             ${releaseGuide(post)}
                             ${renderNewsActions(post)}
                         </div>`}
+                    ${rawPost.id?`<div class="card-share"><button type="button" class="group-action share" data-share-news="${escapeHtml(rawPost.id)}">${featureText().share}</button></div>`:''}
                 </article>
                 ${postIndex < posts.length - 1 ? '<div class="ornament-divider"></div>' : ''}
             `;
         }).join('');
 
         attachNewsCarouselEvents();
+        highlightLinked('news',container);
         return true;
     }
 
@@ -2240,6 +2298,12 @@ function closeFirstTimeInfo(fromHistory = false) {
         document.getElementById('notif-before').addEventListener('change', event => updateNotificationSetting('before', Number(event.target.value)));
         document.addEventListener('keydown', event => { if (event.key === 'Escape') { closeNotificationCenter(); closeStructureImage(); document.querySelectorAll('.feature-modal.open').forEach(modal=>closeFeatureModal(modal.id)); dismissCoachmark(); } });
 
+        document.getElementById('news-list').addEventListener('click',event=>{
+            const button=event.target.closest('[data-share-news]');
+            if(!button)return;
+            const post=currentNewsData?.find(p=>p.id===button.dataset.shareNews);
+            if(post)shareCard('news',post.id,localizedNews(post).title||'');
+        });
         const groupList=document.getElementById('list-container');
         groupList.addEventListener('click', event => {
             if(longPressTriggered){longPressTriggered=false;event.preventDefault();return;}
@@ -2504,7 +2568,8 @@ function closeFirstTimeInfo(fromHistory = false) {
         const startURL=new URL(location.href);
         const reminder=startURL.searchParams.get('reminder');
         if(reminder){startURL.searchParams.delete('reminder');history.replaceState(history.state,'',startURL.href)}
-        setTimeout(()=>{if(!openReminder(reminder)&&!showWhatsNew())showCoachmark('swipe');},900);
+        window.addEventListener('hashchange',()=>openCardLink(location.hash));
+        if(reminder||!openCardLink(window.initialCardHash||location.hash))setTimeout(()=>{if(!linkedCard&&!openReminder(reminder)&&!showWhatsNew())showCoachmark('swipe');},900);
         window.dispatchEvent(new Event('aa-app-ready'));
     }
 
