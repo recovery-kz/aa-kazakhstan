@@ -27,3 +27,10 @@
 .award-view .spin{pointer-events:none}
 .award-view p:empty{display:none}
 .award-view footer button[hidden]{display:none}
+
+.push-choices>div{display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid #8884;padding:8px 0;flex-wrap:wrap}
+.push-choices label{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px;flex:1 1 125px;overflow-wrap:anywhere}
+.push-choices input[type=checkbox]{width:21px;height:21px;flex:none;accent-color:var(--primary)}
+.push-choices input[type=time]{min-height:42px;max-width:128px;color:inherit;background:transparent;border:1px solid #8889;border-radius:10px;padding:4px;font:inherit}
+.push-choices input:disabled{opacity:.5}
+#push-box .test-push[hidden],#push-box .push-status[hidden]{display:none}

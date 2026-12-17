@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v3.15';
+const CACHE_VERSION = 'aa-kaz-v3.16';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -19,8 +19,8 @@ const APP_SHELL = [
   './styles.css',
   './holiday.css',
   './holiday.js',
-  './assets/royal.png', './assets/velvet.png', './awards.js?v=royal2', './awards.css?v=royal2', './background.js?v=push2',
-  './app.js',
+  './assets/royal.png', './assets/velvet.png', './awards.js?v=royal2', './awards.css?v=31', './background.js?v=push31',
+  './app.js?v=31',
   './i18n.js',
   './features-text.js',
   './principles.js',
@@ -105,6 +105,25 @@ self.addEventListener('push',event=>{
     cache=await caches.open('reminder-locale');
     lang=lang || await (await cache.match('./reminder-language'))?.text();
   }catch{ /* still display the default alert */ }
+  let kind='scheduled';
+  try{
+    const plan=await (await cache.match('./reminder-plan'))?.json();
+    if(plan?.topics){
+      const sub=await self.registration.pushManager.getSubscription();
+      const subscription={endpoint:sub.endpoint,keys:{auth:sub.toJSON().keys.auth}};
+      const result=await fetch('https://royal-reminders.shipulin-s-a-328.workers.dev/status',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription}),signal:AbortSignal.timeout(2500)});
+      if(result.ok)kind=(await result.json()).kind||kind;
+    }
+    if(kind==='scheduled'&&plan?.local){
+      const at=Object.keys(plan.local).map(Number).filter(n=>n<=Date.now() && n>Date.now()-300000).sort((a,b)=>b-a)[0];
+      if(at)kind=plan.local[at];
+    }
+  }catch{ /* Offline fallback stays neutral */ }
+  const strings={
+    ru:{morning:'Время для ежедневного чтения',evening:'Подведите итоги дня',award:'Сегодня важная дата',news:'Вышла новая публикация',event:'Опубликовано новое мероприятие',version:'Доступна новая версия приложения'},
+    kz:{morning:'Күнделікті оқу уақыты',evening:'Күнді қорытындылаңыз',award:'Бүгін маңызды күн',news:'Жаңа жазба шықты',event:'Жаңа іс-шара жарияланды',version:'Қолданбаның жаңа нұсқасы шықты'},
+    en:{morning:'Time for your daily reading',evening:'Time to review your day',award:'An important day for you',news:'A new post is available',event:'A new event was announced',version:'A new app version is available'}
+  };
   const [title,body]=({
     en:['Reminder','You have a scheduled event.'],
     kz:['Еске салу','Жоспарланған іс-шараңыз бар.'],
@@ -112,7 +131,7 @@ self.addEventListener('push',event=>{
   })[lang]||['Напоминание','У вас запланировано событие.'];
   let ok=false;
   try{
-    await self.registration.showNotification(title,{body,tag:'scheduled-event',renotify:true});
+    await self.registration.showNotification(title,{body:strings[lang]?.[kind]||body,tag:'reminder-'+kind,renotify:true,data:{kind}});
     ok=true;
   }finally{
     if(cache)await cache.put('./push-receipt',new Response(JSON.stringify({at:Date.now(),ok})));
@@ -123,7 +142,13 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const tabs=await clients.matchAll({type:'window'});
-    if(tabs.length)return tabs[0].focus();
-    return clients.openWindow(self.registration.scope);
+    const kind=event.notification.data?.kind;
+    const url=new URL(self.registration.scope);
+    if(['morning','evening','award','news','event','version'].includes(kind))url.searchParams.set('reminder',kind);
+    if(tabs.length){
+      tabs[0].postMessage({type:'open-reminder',kind});
+      return tabs[0].focus();
+    }
+    return clients.openWindow(url.href);
   })());
 });

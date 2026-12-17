@@ -20,6 +20,13 @@ await page.locator('#app-splash').waitFor({state:'detached'}).catch(()=>{});
 const dismiss=async()=>{for(const s of ['#whats-new-close','#install-close','#coachmark-close'])if(await page.locator(s).isVisible())await page.locator(s).click();};
 await page.waitForTimeout(1500);await dismiss();
 
+const options=page.locator('.push-choices input[type=checkbox]');
+assert.equal(await options.count(),7);
+assert.equal(await options.nth(2).isChecked(),false);
+await options.nth(2).evaluate(el=>el.click());
+assert.equal(await page.locator('.push-choices input[type=time]').nth(1).isDisabled(),false);
+await options.nth(2).evaluate(el=>el.click());
+assert.equal(await page.locator('#settings-version-value').textContent(),'3.1');
 // «Я здесь впервые»
 await page.locator('#open-newcomer').click();
 assert(await page.locator('#newcomer-modal').isVisible());
