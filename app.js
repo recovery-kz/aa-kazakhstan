@@ -286,7 +286,7 @@
         saveInternalNotifications(items);
         markNotificationSeen(item.key);
         updateNotificationBadge();
-        if (showBrowser && settings.browser && !localStorage.getItem('aa_push_enabled') && document.visibilityState === 'visible' && 'Notification' in window && Notification.permission === 'granted') {
+        if (showBrowser && settings.browser && !(item.type==='favorite' && localStorage.getItem('aa_push_enabled')) && document.visibilityState === 'visible' && 'Notification' in window && Notification.permission === 'granted') {
             try { new Notification(localizeNotification(item).title, { body: localizeNotification(item).text, icon: 'assets/icon-192.png', tag: item.key }); } catch (error) {}
         }
         return true;
@@ -2972,7 +2972,7 @@ function closeFirstTimeInfo(fromHistory = false) {
     }
 
     function syncBackground() {
-        if(dataLoadFailed)return;
+        if(dataLoadFailed && data.length===0)return;
         const settings=getNotificationSettings(),fav=getFavoriteGroups();
         const slots=settings.master && settings.favorites
             ? data.filter(g=>fav.has(getGroupId(g))).flatMap(g=>g.sc||[]):[];
