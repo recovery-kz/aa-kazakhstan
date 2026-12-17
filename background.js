@@ -8,11 +8,29 @@ const Background=(()=>{
     };
     let pending,last='',busy=false,lang='ru',retry=0;
     const key='aa_push_enabled';
-    const testWords={
-        ru:['Проверить через 2 минуты','Тест запланирован. Закройте приложение.','Для проверки сначала включите уведомления.'],
-        kz:['2 минуттан кейін тексеру','Сынақ жоспарланды. Қолданбаны жабыңыз.','Алдымен хабарландыруларды қосыңыз.'],
-        en:['Test in 2 minutes','Test scheduled. Close the app.','Enable reminders first.']
+    const checks={
+        ru:['Проверить сейчас','Показать результат','Ожидает отправки','Телефон получил push, уведомление передано системе','Служба приняла push. Телефон пока не подтвердил получение','Ошибка доставки','Планировщик не отвечает','Нет активной подписки. Включите уведомления заново','Тест ещё не запускался','Тест поставлен в очередь. Закройте приложение и через 2 минуты проверьте результат.','Телефон получил push, но показ уведомления не удался'],
+        en:['Test now','Show result','Waiting to send','Push received and passed to the system','Push accepted, device receipt not confirmed','Delivery error','Scheduler unavailable','Please enable notifications again','No test yet','Queued. Close the app and check in 2 minutes.','Push received but display failed'],
+        kz:['Қазір тексеру','Нәтижені көру','Жіберуді күтуде','Телефон хабарламаны алып, жүйеге жіберді','Қызмет қабылдады. Телефон әлі растаған жоқ','Жеткізу қатесі','Жоспарлаушы жауап бермейді','Хабарландыруларды қайта қосыңыз','Сынақ әлі басталған жоқ','Кезекте. Қолданбаны жауып, 2 минуттан кейін тексеріңіз.','Хабарлама келді, бірақ көрсетілмеді']
     };
+    async function report(){
+        const t=checks[lang],label=document.querySelector('#push-box small');
+        label.textContent='…';
+        try{
+            if(!testAt){label.textContent=t[8];return}
+            const cache=await caches.open('reminder-locale');
+            const receipt=await (await cache.match('./push-receipt'))?.json();
+            if(receipt?.at>=testAt){label.textContent=t[receipt.ok?3:10];return}
+            const sub=await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+            if(!sub){label.textContent=t[7];return}
+            const subscription={endpoint:sub.endpoint,keys:{auth:sub.toJSON().keys.auth}};
+            const status=await (await request('/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription})})).json();
+            const {stamp,code,active}=status;
+            label.textContent=stamp>=testAt
+              ? (code>=200 && code<300?t[4]:t[5])+' ('+code+')'
+              : !active?t[6]:Date.now()>testAt+300000?t[5]+' (timeout)':t[2];
+        }catch{label.textContent=words[lang][6]}
+    }
     let testAt=Number(localStorage.getItem('reminder_test_at'))||0;
     const enabled=()=>localStorage.getItem(key)==='1';
     async function request(path,options) {
@@ -47,7 +65,7 @@ const Background=(()=>{
                 if(!sub){localStorage.removeItem(key);throw Error()}
                 const snapshot=pending;
                 const {times}=JSON.parse(snapshot);
-                if(action==='test')testAt=Date.now()+120000;
+                if(action==='test')testAt=Date.now()+12000;
                 if(testAt>Date.now())times.push(testAt);
                 const cache=await caches.open('reminder-locale');
                 await cache.put('./reminder-language',new Response(lang));
@@ -59,14 +77,14 @@ const Background=(()=>{
                 localStorage.setItem(key,'1');last=snapshot;
                 retry=Date.now()+86400000;
             }
-            document.querySelector('#push-box small').textContent=action==='test'?testWords[lang][1]:'';
+            if(action!=='refresh')document.querySelector('#push-box small').textContent=action==='test'?checks[lang][9]:'';
         }catch{
             if(action==='test')testAt=0;
             last='';
             retry=Date.now()+60000;
             document.querySelector('#push-box small').textContent=words[lang][action==='enable'?5:6];
         }finally{
-            busy=false;btn.disabled=test.disabled=false;test.hidden=!enabled();btn.textContent=words[lang][localStorage.getItem(key)?3:2];
+            busy=false;btn.disabled=test.disabled=false;test.hidden=document.querySelector("#push-box .push-status").hidden=!enabled();btn.textContent=words[lang][localStorage.getItem(key)?3:2];
         }
     }
     function update(language,slots,before,dates) {
@@ -74,11 +92,13 @@ const Background=(()=>{
         const t=words[lang],box=document.getElementById('push-box');
         if(!box)return;
         if(!origin){box.textContent=t[0]+' · '+t[1];return}
-        if(!box.children.length)box.innerHTML='<strong></strong><p></p><button type="button" class="feature-primary"></button><button type="button" class="feature-secondary test-push" hidden></button><small role="status"></small>';
+        if(!box.children.length)box.innerHTML='<strong></strong><p></p><button type="button" class="feature-primary"></button><button type="button" class="feature-secondary test-push" hidden></button><button type="button" class="feature-secondary push-status" hidden></button><small style="display:block;margin-top:10px" role="status"></small>';
         box.querySelector('strong').textContent=t[0];
         box.querySelector('p').textContent=t[4];
         const btn=box.querySelector('button'),test=box.querySelector('.test-push');
-        test.hidden=!enabled();test.textContent=testWords[lang][0];
+        test.hidden=!enabled();test.textContent=checks[lang][0];
+        const status=box.querySelector('.push-status');
+        status.textContent=checks[lang][1];status.hidden=!enabled();status.onclick=report;
         test.onclick=()=>sync('test');
         btn.textContent=t[localStorage.getItem(key)?3:2];
         btn.onclick=()=>sync(localStorage.getItem(key)?'disable':'enable');

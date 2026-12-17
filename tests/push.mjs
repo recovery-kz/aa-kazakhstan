@@ -33,7 +33,7 @@ let sent=0;
 globalThis.fetch=async(url,options)=>{
     assert.equal(url,subscription.endpoint);
     assert.match(options.headers.Authorization,/^vapid t=/);
-    assert.equal(options.body,undefined);
+    assert.equal(options.body.byteLength,0);
     sent++;
     return new Response(null,{status:201});
 };
@@ -43,6 +43,18 @@ try{
     db.exec('UPDATE reminders SET due='+(Date.now()-500));
     await worker.scheduled({},env);
     assert.equal(sent,1);
+    const report=await (await req('status',{subscription})).json();
+    assert.equal(report.code,201);
+    assert.equal(report.active,true);
+    const past=Date.now()-10000;
+    db.prepare('UPDATE reminders SET times=?,due=?').run(JSON.stringify([past,future]),past);
+    await req('save',payload);
+    assert.equal(row().due,past);
+    globalThis.fetch=async()=>new Response(null,{status:410});
+    await worker.scheduled({},env);
+    assert.equal(row(),undefined);
+    assert.equal((await (await req('status',{subscription})).json()).code,410);
+    await req('save',payload);
     assert.equal(row().due,future);
     assert.equal((await req('remove',{subscription})).status,204);
     assert.equal(row(),undefined);
