@@ -24,6 +24,7 @@ await dismiss();
 
 await page.locator('#btn-p').click();
 await page.locator('#btn-settings-head').click();
+await page.locator('#push-box .push-choices').waitFor({state:'visible'});
 await page.locator('.feedback-stars input').nth(3).check();
 assert.equal(await page.locator('.feedback-stars .chosen').count(),4);
 await page.locator('#feedback-text').fill('Тест & ☀');
@@ -46,6 +47,14 @@ await page.locator('#btn-settings-head').click();
 await page.locator('#btn-c').click();
 const options=page.locator('.push-choices input[type=checkbox]');
 assert.equal(await options.count(),7);
+assert.equal(await page.locator('.push-choices input[type=time]').count(),3);
+for(const i of [4,5,6]){
+    const input=options.nth(i);
+    assert.equal(await input.evaluate(el=>el.closest('div').querySelector('input[type=time]')===null),true);
+    await input.evaluate(el=>el.click());
+    assert(await input.isChecked());
+    await input.evaluate(el=>el.click());
+}
 assert.equal(await options.nth(2).isChecked(),false);
 await options.nth(2).evaluate(el=>el.click());
 assert.equal(await page.locator('.push-choices input[type=time]').nth(1).isDisabled(),false);

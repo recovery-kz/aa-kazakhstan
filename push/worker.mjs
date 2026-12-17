@@ -45,7 +45,7 @@ async function refreshFeeds(env,now){
     const db=env.DB;
     for(const name of ['news','version']){
         try{
-            const res=await fetch(env.APP_ORIGIN+'/aa-kazakhstan/'+name+'.json',{signal:AbortSignal.timeout(5000)});
+            const res=await fetch(env.APP_ORIGIN+'/aa-kazakhstan/'+name+'.json?minute='+Math.floor(now/60000),{signal:AbortSignal.timeout(5000)});
             if(!res.ok)continue;
             const data=await res.json();
             const old=await db.prepare('SELECT value FROM feeds WHERE name=?').bind(name).first('value');
@@ -63,13 +63,28 @@ async function refreshFeeds(env,now){
                 value=data.version;
                 if(old && old!==value && value.localeCompare(old,'en',{numeric:true})>0)changed.push('version');
             }
-            if(value===old)continue;
-            const midnight=Math.floor(now/86400000)*86400000;
-            const statements=[db.prepare('INSERT OR REPLACE INTO feeds VALUES(?,?)').bind(name,value)];
-            for(const kind of new Set(changed)){
-                statements.push(db.prepare('UPDATE topics SET due=?+minute*60000+CASE WHEN ?+minute*60000<=? THEN 86400000 ELSE 0 END WHERE kind=? AND due IS NULL')
-                    .bind(midnight,midnight,now,kind));
+            // First successful read per feed is a silent baseline, even on
+            // existing databases. Keep old IDs and never lower a release watermark.
+            const marker='instant-v1-'+name;
+            const ready=await db.prepare('SELECT value FROM feeds WHERE name=?').bind(marker).first('value');
+            if(name==='version'&&old&&value.localeCompare(old,'en',{numeric:true})<0)value=old;
+            if(!ready){
+                await db.batch([
+                    db.prepare('INSERT INTO feeds(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value WHERE feeds.value=?').bind(name,value,old??null),
+                    db.prepare("INSERT OR IGNORE INTO feeds VALUES(?,'1')").bind(marker)
+                ]);
+                continue;
             }
+            if(value===old)continue;
+            // Compare and enqueue in a single D1 transaction. A concurrent poll
+            // cannot schedule the same change after a successful delivery.
+            const statements=[];
+            for(const kind of new Set(changed)){
+                statements.push(db.prepare('UPDATE topics SET due=? WHERE kind=? AND due IS NULL AND (SELECT value FROM feeds WHERE name=?)=?')
+                    .bind(now,kind,name,old));
+            }
+            statements.push(db.prepare('INSERT INTO feeds(name,value) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET value=excluded.value WHERE feeds.value=?')
+                .bind(name,value,old??null));
             await db.batch(statements);
         }catch{ /* retain the previous baseline and retry on the next poll */ }
     }
@@ -81,7 +96,7 @@ async function handle(req,env){
     if(path==='/health'&&req.method==='GET'){
         await init(db);
         const tick=await db.prepare("SELECT stamp FROM delivery WHERE id='cron'").first('stamp');
-        return reply(200,JSON.stringify({version:4,release40:await db.prepare("SELECT value FROM feeds WHERE name='broadcast40'").first('value'),accepted:await db.prepare('SELECT COUNT(*) AS n FROM release40 WHERE state BETWEEN 200 AND 299').first('n'),total:await db.prepare('SELECT COUNT(*) AS n FROM release40').first('n'),feeds:(await db.prepare('SELECT count(*) AS n FROM feeds').first('n')),age:tick?Math.floor((Date.now()-tick)/1000):null}));
+        return reply(200,JSON.stringify({version:4,instantFeeds:await db.prepare("SELECT count(*) AS n FROM feeds WHERE name IN ('instant-v1-news','instant-v1-version')").first('n'),release40:await db.prepare("SELECT value FROM feeds WHERE name='broadcast40'").first('value'),accepted:await db.prepare('SELECT COUNT(*) AS n FROM release40 WHERE state BETWEEN 200 AND 299').first('n'),total:await db.prepare('SELECT COUNT(*) AS n FROM release40').first('n'),feeds:(await db.prepare('SELECT count(*) AS n FROM feeds').first('n')),age:tick?Math.floor((Date.now()-tick)/1000):null}));
     }
     if(req.headers.get('Origin')!==env.APP_ORIGIN)return reply(403);
     if(req.method==='OPTIONS')return reply(204);
@@ -128,8 +143,8 @@ async function handle(req,env){
         await init(db);
         await db.batch(kinds.map(kind=>topics?.[kind]===undefined||path==='/remove'
             ?db.prepare('DELETE FROM topics WHERE id=? AND kind=?').bind(id,kind)
-            :db.prepare('INSERT INTO topics(id,kind,url,minute) VALUES(?,?,?,?) ON CONFLICT(id,kind) DO UPDATE SET minute=excluded.minute,url=excluded.url,due=CASE WHEN minute<>excluded.minute AND due IS NOT NULL THEN ?+excluded.minute*60000+CASE WHEN ?+excluded.minute*60000<=? THEN 86400000 ELSE 0 END ELSE due END')
-                .bind(id,kind,endpoint,topics[kind],Math.floor(Date.now()/86400000)*86400000,Math.floor(Date.now()/86400000)*86400000,Date.now())));
+            :db.prepare('INSERT INTO topics(id,kind,url,minute) VALUES(?,?,?,?) ON CONFLICT(id,kind) DO UPDATE SET url=excluded.url')
+                .bind(id,kind,endpoint,0)));
     }
     if(!queue?.length){
         await db.prepare('DELETE FROM reminders WHERE id=?').bind(id).run();
@@ -139,29 +154,6 @@ async function handle(req,env){
     }
     return reply(204);
 }
-async function releaseQueue(env,now){
-    if(env.FEED_ENABLED!=='1'||env.APP_ORIGIN!=='https://recovery-kz.github.io'||now>=Date.parse('2026-12-19T00:00Z'))return [];
-    const db=env.DB;
-    const marker="SELECT value FROM feeds WHERE name='broadcast40'";
-    const state=await db.prepare(marker).first('value');
-    if(state==='done')return [];
-    if(!state){
-        if(await db.prepare("SELECT value FROM feeds WHERE name='version'").first('value')!=='4.0')return [];
-        const news=await db.prepare("SELECT value FROM feeds WHERE name='news'").first('value');
-        if(!news||!JSON.parse(news).includes('2026-12-17-aa-4-0'))return [];
-        await db.batch([
-            db.prepare("INSERT OR IGNORE INTO release40(id) SELECT min(id) FROM topics WHERE kind IN ('news','version') AND NOT EXISTS ("+marker+") GROUP BY url"),
-            db.prepare("UPDATE topics SET due=NULL WHERE kind IN ('news','version') AND due IS NOT NULL AND lease=0 AND NOT EXISTS ("+marker+")"),
-            db.prepare("INSERT OR IGNORE INTO feeds VALUES('broadcast40','running')")
-        ]);
-    }
-    const {results}=await db.prepare("SELECT r.id,min(t.url) AS url FROM release40 r JOIN topics t ON t.id=r.id WHERE r.state=0 AND t.kind IN ('news','version') GROUP BY r.id LIMIT 4").all();
-    if(!results.length)await db.batch([
-        db.prepare("UPDATE release40 SET state=-6 WHERE state=0"),
-        db.prepare("UPDATE feeds SET value='done' WHERE name='broadcast40'")
-    ]);
-    return results.map(row=>({...row,broadcast:true,kind:'version',due:now}));
-}
 async function tick(env){
     const db=env.DB,now=Date.now();
     await init(db);
@@ -170,26 +162,28 @@ async function tick(env){
     await db.prepare('DELETE FROM delivery WHERE stamp<?').bind(now-86400000).run();
     const {results}=await db.prepare('SELECT * FROM reminders WHERE due<=? AND lease<? ORDER BY due LIMIT 10').bind(now,now).all();
     if(env.FEED_ENABLED==='1'){
+        // Retire only legacy publication timers. Personal reminders and delivery
+        // records are separate. A failed migration aborts before dispatch.
+        const migrated=await db.prepare("SELECT value FROM feeds WHERE name='instant-v1'").first('value');
+        if(!migrated)await db.batch([
+            db.prepare("UPDATE topics SET due=NULL,lease=0 WHERE NOT EXISTS (SELECT 1 FROM feeds WHERE name='instant-v1')"),
+            db.prepare("INSERT OR IGNORE INTO feeds VALUES('instant-v1','1')")
+        ]);
+        await refreshFeeds(env,now);
         const poll=await db.prepare("SELECT stamp FROM delivery WHERE id='poll'").first('stamp');
         if(!poll||now-poll>=270000){
-            await refreshFeeds(env,now);
             await record('poll',0);
             await db.prepare('DELETE FROM notices WHERE stamp<?').bind(now-600000).run();
         }
     }
-    for(const row of await releaseQueue(env,now))if(!results.some(r=>r.id===row.id))results.push(row);
     const due=await db.prepare('SELECT * FROM topics WHERE due<=? AND lease<? ORDER BY due LIMIT 5').bind(now,now).all();
     for(const row of due.results)if(!results.some(r=>r.id===row.id))results.push(row);
     if(!results.length)return;
     const pair=await keys(db),tokens=new Map();
     await Promise.all(results.map(async row=>{
         const lease=now+55000;
-        const claim=row.broadcast?await db.prepare("UPDATE release40 SET state=1 WHERE id=? AND state=0 AND EXISTS (SELECT 1 FROM topics WHERE id=? AND url=? AND kind IN ('news','version'))").bind(row.id,row.id,row.url).run():row.kind?await db.prepare("UPDATE topics SET lease=? WHERE id=? AND kind=? AND due=? AND lease<?").bind(lease,row.id,row.kind,row.due,now).run():await db.prepare('UPDATE reminders SET lease=? WHERE id=? AND due=? AND lease<?').bind(lease,row.id,row.due,now).run();
+        const claim=row.kind?await db.prepare("UPDATE topics SET lease=? WHERE id=? AND kind=? AND due=? AND lease<?").bind(lease,row.id,row.kind,row.due,now).run():await db.prepare('UPDATE reminders SET lease=? WHERE id=? AND due=? AND lease<?').bind(lease,row.id,row.due,now).run();
         if(!claim.meta.changes)return;
-        const log=async(id,code)=>{
-            if(row.broadcast)await db.prepare('UPDATE release40 SET state=? WHERE id=?').bind(code,id).run();
-            await record(id,code);
-        };
         let times=[],invalid=false;
         if(now-row.due<(row.kind?86400000:300000)){
             await db.prepare('INSERT OR REPLACE INTO notices VALUES(?,?,?)').bind(row.id,row.kind||'scheduled',now).run();
@@ -205,20 +199,19 @@ async function tick(env){
             try{
                 const request=new Request(row.url,{method:'POST',body:new Uint8Array(0),headers,redirect:'manual',signal:controller.signal});
                 try{res=await fetch(request)}
-                catch{await log(row.id,controller.signal.aborted?-3:-4);return}
-            }catch{await log(row.id,-5);return}
+                catch{await record(row.id,controller.signal.aborted?-3:-4);return}
+            }catch{await record(row.id,-5);return}
             finally{clearTimeout(timer)}
-            await log(row.id,res.status);
+            await record(row.id,res.status);
             if(res.body)await res.body.cancel().catch(()=>{});
             if([404,410].includes(res.status))invalid=true;
             else if(!res.ok)return;
-            }catch{await log(row.id,-2);return}
+            }catch{await record(row.id,-2);return}
         }
         if(invalid){
             await db.batch(['topics','reminders'].map(table=>db.prepare('DELETE FROM '+table+' WHERE id=?').bind(row.id)));
             return;
         }
-        if(row.broadcast)return;
         if(row.kind){
             await db.prepare('UPDATE topics SET due=NULL,lease=0 WHERE id=? AND kind=? AND lease=?').bind(row.id,row.kind,lease).run();
             return;
