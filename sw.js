@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v4.0';
+const CACHE_VERSION = 'aa-kaz-v4.0b';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -16,11 +16,11 @@ const NETWORK_TIMEOUT_MS = 4000;
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=40',
+  './styles.css?v=40b',
   './holiday.css',
   './holiday.js',
   './assets/royal.png', './assets/velvet.png', './awards.js?v=royal2', './awards.css?v=31', './background.js?v=push31',
-  './app.js?v=40',
+  './app.js?v=40b',
   './i18n.js',
   './features-text.js',
   './principles.js',
