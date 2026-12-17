@@ -198,27 +198,32 @@ for(const lang of ['kz','en','ru']){await page.locator(`#l-${lang}`).click();ass
 assert.equal(new Set(groups.map(g=>g.shareId)).size,groups.length);
 assert(groups.every(g=>/^g[0-9]+$/.test(g.shareId)));
 await page.evaluate(()=>{
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:payload=>payload.files?.length===1});
     Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>{window.payload=payload}});
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async url=>{window.copied=url}}});
 });
 const checkLink=async(selector,kind,id)=>{
     const button=page.locator(selector);
     await button.click();
-    const payload=await page.evaluate(()=>window.payload);
-    assert.equal(payload.url,'https://recovery-kz.github.io/aa-kazakhstan/#'+kind+'/'+id);
-    if(kind==='group'){
-        const g=groups.find(item=>item.shareId===id);
-        assert.equal(payload.text,g.n+'\n'+g.c+', '+g.a);
-    }
-    await page.evaluate(()=>{window.mockShare=navigator.share;delete navigator.share;window.copied=null});
-    await button.click();
+    const code=kind==='news'?'n40':'g012';
+    const expected='https://recovery-kz.github.io/aa-kazakhstan/p/'+code+'.html';
+    await page.locator('#share-link').click();
+    assert.deepEqual(await page.evaluate(()=>window.payload),{url:expected});
+    await page.locator('#share-file').click({timeout:5000});
+    assert.deepEqual(await page.evaluate(()=>[window.payload.files[0].type,window.payload.text]),['image/jpeg',expected]);
+    assert.equal(await page.locator('#save-picture').getAttribute('download'),code+'.jpg');
+    await page.locator('#copy-link').click();
     const url=await page.evaluate(()=>window.copied);
-    assert.equal(url,payload.url);
-    await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:window.mockShare}));
+    assert.equal(url,expected);
+    await page.locator('#share-modal .feature-close').click();
     const fresh=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
     await fresh.route(/gc\.zgo\.at|goatcounter\.com/,r=>r.abort());
     const target=await fresh.newPage();
-    await target.goto((process.env.APP_URL||'http://127.0.0.1:8080')+new URL(url).hash);
+    const html=fs.readFileSync(path.join(__dirname,'..','p',code+'.html'),'utf8');
+    assert(html.includes('property="og:image" content="https://recovery-kz.github.io/aa-kazakhstan/p/'+code+'.jpg"'));
+    assert(html.includes('property="og:url" content="'+expected+'"'));
+    if(kind==='group')assert(!/zoom|tel:|\+7/i.test(html));
+    await target.goto((process.env.APP_URL||'http://127.0.0.1:8080')+'/p/'+new URL(url).pathname.split('/').pop());
     const card=target.locator('.content-section.active .linked-card');
     await card.waitFor({timeout:8000});
     assert.equal(await card.getAttribute('data-link-id'),id);
@@ -231,8 +236,8 @@ const checkLink=async(selector,kind,id)=>{
 await page.locator('#btn-n').click();
 await checkLink('[data-share-news="2026-12-17-aa-4-0"]','news','2026-12-17-aa-4-0');
 await page.locator('#btn-g').click();
-await page.evaluate(()=>location.hash='group/g005');
-await checkLink('[data-link-id="g005"] [data-group-action="share"]','group','g005');
+await page.evaluate(()=>location.hash='group/g012');
+await checkLink('[data-link-id="g012"] [data-group-action="share"]','group','g012');
 assert.deepEqual(errors,[]);
 console.log('OK: newcomer, relatives, nearby, women/kazakh filters, anniversary, evening review, PIN lock/reset, languages');
 }catch(error){if(page)await page.screenshot({path:'test-results/new-features-failure.png',fullPage:true}).catch(()=>{});console.error(error);process.exitCode=1;}
