@@ -44,7 +44,7 @@ function pages(groups,news){
         const title=group?item.n:(item['title_'+lang]||item.title||announcement);
         const summary=group?[item.c,addr(item)].filter(Boolean).join(', '):
             (item.id==='2026-12-17-aa-4-0'?{ru:'Медали и открытки, напоминания и новые разделы для новичков и близких.',kz:'Медальдар мен ашықхаттар, еске салғыштар және жаңадан келгендер мен жақындарға арналған бөлімдер.',en:'Medals, postcards, reminders and guides for newcomers and families.'}[lang]:[item['category_'+lang]||item.category||newsLabel,item.date].filter(Boolean).join(' · '));
-        const target=root+'#'+kind+'/'+encodeURIComponent(id);
+        const target='../#'+kind+'/'+encodeURIComponent(id);
         const path='p/'+code+(lang==='ru'?'':'-'+lang)+'.html';
         const img=root+'p/'+code+'.jpg';
         files[path]=`<!doctype html>
