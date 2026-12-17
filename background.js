@@ -133,6 +133,7 @@ const Background=(()=>{
                 retry=Date.now()+86400000;
             }
             if(action!=='refresh'||document.querySelector('#push-box small').textContent==='…')document.querySelector('#push-box small').textContent=action==='test'?checks[lang][9]:action==='disable'?'':copy[lang][8];
+            return true;
         }catch{
             if(action==='test')testAt=0;
             last='';
@@ -196,5 +197,21 @@ const Background=(()=>{
         pending=next;
         if(enabled() && (Date.now()>=retry || (pending!==last && (changed || last))))sync('refresh');
     }
-    return {update};
+    async function allowNews(){
+        if(!rerender||busy||!window.Notification||!navigator.serviceWorker||!window.PushManager)return false;
+        const prior=prefs.map(p=>p.on),active=enabled();
+        prefs.forEach((p,i)=>p.on=i===4||i===6||(active&&prior[i]));
+        busy=true;
+        try{rerender()}finally{busy=false}
+        const ok=await sync('enable');
+        prefs.forEach((p,i)=>{
+            if(ok)localStorage.setItem('reminder_pref_'+categories[i],JSON.stringify(p));
+            else p.on=prior[i];
+        });
+        document.querySelector('#push-box .push-choices')?.remove();
+        busy=true;
+        try{rerender()}finally{busy=false}
+        return ok;
+    }
+    return {update,allowNews,subscribed:()=>enabled()&&window.Notification?.permission==='granted'&&(prefs[4].on||prefs[6].on)};
 })();
