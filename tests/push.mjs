@@ -5,13 +5,13 @@ const db=new DatabaseSync(':memory:');
 const env={APP_ORIGIN:'https://recovery-kz.github.io',CONTACT:'https://github.com/recovery-kz/aa-kazakhstan',DB:{
     batch:queries=>queries.map(q=>q.run()),
     prepare(sql){
-        const stmt=db.prepare(sql);
+        const stmt=()=>db.prepare(sql);
         let args=[];
         return {
             bind(...params){args=params;return this},
-            run(){return {meta:stmt.run(...args)}},
-            first(k){return stmt.get(...args)?.[k]},
-            all(){return {results:stmt.all(...args)}}
+            run(){return {meta:stmt().run(...args)}},
+            first(k){return stmt().get(...args)?.[k]},
+            all(){return {results:stmt().all(...args)}}
         };
     }
 }};
