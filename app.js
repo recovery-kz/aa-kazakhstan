@@ -38,8 +38,13 @@
     const NOTIFICATION_SETTINGS_KEY = 'aa_internal_notification_settings_v1';
     const NOTIFICATION_SEEN_KEY = 'aa_internal_notification_seen_v1';
     const USER_CITY_STORAGE_KEY = 'aa_user_city_v1';
-    const APP_VERSION = '3.0';
-    const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_3.0';
+    const APP_VERSION = '3.1';
+    const releaseChanges={
+        ru:['Выбирайте время для ежедневных размышлений и вечернего итога.','Получайте напоминания об избранных собраниях и юбилеях.','Подпишитесь на новости, мероприятия и новые версии в разделе «Мой путь» → «Настройки» → «Фоновые напоминания».'],
+        kz:['Күнделікті ойлар мен күн қорытындысы үшін уақыт таңдаңыз.','Таңдаулы жиналыстар мен мерейтойлар туралы еске салулар алыңыз.','«Менің жолым» → «Баптаулар» бөлімінде жаңалықтарға, іс-шараларға және жаңа нұсқаларға жазылыңыз.'],
+        en:['Choose a time for daily reflections and evening reviews.','Set reminders for favourite meetings and milestones.','Subscribe to news, events and app releases in My path → Settings → Background reminders.']
+    };
+    const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_'+APP_VERSION;
     const COACHMARK_STORAGE_KEY = 'aa_coachmarks_v2';
     let groupFilterMode = 'all';
     let newFeaturesReady = false;
@@ -310,7 +315,7 @@
         const key = String(item.key || item.id || '');
         if (key.startsWith('release:')) return {
             title: d.releaseTitleFor(key.slice(8)),
-            text: key.slice(8) === '3.0' ? d.release30Summary : key.slice(8) === '2.2.10' ? d.auditRelease : d.releaseFeatures
+            text: key.slice(8)===APP_VERSION ? releaseChanges[curLang][0] : key.slice(8) === '3.0' ? d.release30Summary : key.slice(8) === '2.2.10' ? d.auditRelease : d.releaseFeatures
         };
         if (item.type === 'reflection') {
             const dateKey = item.dateKey || key.slice('reflection:'.length);
@@ -877,7 +882,7 @@
         document.querySelector('#whats-new-modal .feature-kicker').textContent = `${curLang === 'en' ? 'Version' : curLang === 'kz' ? 'Нұсқа' : 'Версия'} ${APP_VERSION}`;
         document.getElementById('whats-new-title').textContent = t.whatsNew;
         document.getElementById('whats-new-close').textContent = t.understood;
-        document.getElementById('whats-new-list').innerHTML = i18n[curLang].release30Changes.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+        document.getElementById('whats-new-list').innerHTML = releaseChanges[curLang].map(item => `<li>${escapeHtml(item)}</li>`).join('');
     }
 
     function showWhatsNew() {
@@ -2371,7 +2376,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         const releaseNotificationKey = `release:${APP_VERSION}`;
         if (!notificationSeen(releaseNotificationKey)) {
             const releaseTitle = i18n[curLang].releaseTitleFor(APP_VERSION);
-            const releaseText = i18n[curLang].release30Summary;
+            const releaseText = releaseChanges[curLang][0];
             const releaseItems = getInternalNotifications();
             releaseItems.unshift({
                 key: releaseNotificationKey,
@@ -2410,7 +2415,25 @@ function closeFirstTimeInfo(fromHistory = false) {
             if(saved)updateMedalProgress(0,saved);
             syncBackground();
             renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
-        setTimeout(()=>{if(!showWhatsNew())showCoachmark('swipe');},900);
+        function openReminder(kind){
+            if(kind==='version'){renderWhatsNewContent();openFeatureModal('whats-new-modal');return true}
+            if(kind==='news'||kind==='event'){goTo('news');loadNews();return true}
+            if(kind==='morning'||kind==='evening'||kind==='award'){
+                goTo(kind==='morning'?'counter':'profile');
+                const btn=document.getElementById(kind==='morning'?'mot-toggle':kind==='award'?'awards-open':'btn-journal-head');
+                if(btn.getAttribute('aria-expanded')!=='true')btn.click();
+                btn.scrollIntoView({block:'center'});
+                return true;
+            }
+            return false;
+        }
+        navigator.serviceWorker?.addEventListener('message',e=>{
+            if(e.data?.type==='open-reminder')openReminder(e.data.kind);
+        });
+        const startURL=new URL(location.href);
+        const reminder=startURL.searchParams.get('reminder');
+        if(reminder){startURL.searchParams.delete('reminder');history.replaceState(history.state,'',startURL.href)}
+        setTimeout(()=>{if(!openReminder(reminder)&&!showWhatsNew())showCoachmark('swipe');},900);
         window.dispatchEvent(new Event('aa-app-ready'));
     }
 

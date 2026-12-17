@@ -5,6 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
+    "FEED_ENABLED": "1",
     "APP_ORIGIN": "https://recovery-kz.github.io",
     "CONTACT": "https://github.com/recovery-kz/aa-kazakhstan"
   },
