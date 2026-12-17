@@ -14,3 +14,9 @@ check(leap[15].at.getDate()===29,'leap restored');
 check(timeline('').length===0,'empty');
 check(timeline('bad').length===0,'invalid');
 check(timeline('2026-07-01','',now).every(m=>m.at>now),'no early award');
+
+for(const [value,expected] of [[1,'I'],[4,'IV'],[5,'V'],[9,'IX'],[14,'XIV'],[28,'XXVIII'],[40,'XL'],[99,'XCIX'],[100,'C']]){
+    check(timeline.numeral({value,unit:'years'})===expected,'year '+value);
+}
+check(timeline.numeral({value:24,unit:'hours'})==='24','hours');
+check(timeline.numeral({value:11,unit:'months'})==='11','months');
