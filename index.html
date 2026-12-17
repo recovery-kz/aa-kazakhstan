@@ -23,6 +23,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
 
     <link rel="stylesheet" href="styles.css?v=3.1-20261215">
+    <link rel="stylesheet" href="awards.css">
     <link rel="stylesheet" href="holiday.css?v=1">
 <script>
     // Офлайн-режим. Service worker сам НИКОГДА не перезагружает страницу (см. sw.js),
@@ -137,6 +138,7 @@
     </div>
 
     <div id="tab-profile" class="content-section">
+        <button id="awards-open" type="button" class="feature-primary">Медали и открытки</button>
         <div class="card" style="width:100%;">
             <button class="acc-btn structure-main-btn" type="button" data-acc-target="acc-aa-structure" id="btn-aa-structure"><span class="acc-btn-left"><span class="acc-btn-title">СТРУКТУРА АА КАЗАХСТАНА</span></span></button>
             <div class="acc-content structure-content" id="acc-aa-structure">
@@ -261,6 +263,7 @@
                     <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="notif-browser-title">Системное окно при открытом приложении</span><span class="notification-setting-note" id="notif-browser-note">Не работает после полного закрытия приложения</span></span><input class="notification-switch" id="notif-browser" type="checkbox"></label>
                     <label class="notification-setting"><span class="notification-setting-main"><span class="notification-setting-title" id="notif-before-title">Напоминать заранее</span></span><select class="notification-select" id="notif-before"><option value="15">15 мин</option><option value="30">30 мин</option><option value="60">1 час</option><option value="120">2 часа</option></select></label>
                 </div>
+                <div id="push-box" class="privacy-setting"></div>
                 <div class="privacy-setting" id="privacy-setting">
                     <div class="text-size-title" id="privacy-title">Защита личных данных</div>
                     <p class="privacy-note" id="privacy-note"></p>
@@ -491,7 +494,9 @@
 <script src="principles.js?v=1.1.0"></script>
 <script src="schedule.js?v=3.0" defer></script>
 <script src="features-text.js?v=3.1"></script>
-<script src="app.js?v=3.1-20261215" defer></script>
+<script src="awards.js" defer></script>
+<script src="background.js" defer></script>
+<script src="app.js?v=awards-1" defer></script>
 <script src="holiday.js?v=1" defer></script>
 <script>
     (() => {
