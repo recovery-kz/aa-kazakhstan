@@ -8,7 +8,7 @@
 //  4. Чужие сайты (Zoom, 2ГИС, Kaspi, статистика) не трогаем вообще.
 //
 // При выпуске новой версии достаточно поменять CACHE_VERSION — старый кэш удалится сам.
-const CACHE_VERSION = 'aa-kaz-v3.10';
+const CACHE_VERSION = 'aa-kaz-v3.11';
 const CACHE_NAME = `${CACHE_VERSION}-app`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -19,6 +19,7 @@ const APP_SHELL = [
   './styles.css',
   './holiday.css',
   './holiday.js',
+  './awards.js', './awards.css', './background.js',
   './app.js',
   './i18n.js',
   './features-text.js',
@@ -95,4 +96,22 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('/sw.js')) return;
   event.respondWith(isImage(url) ? cacheFirst(request) : networkFirst(request));
+});
+
+self.addEventListener('push',event=>{
+  const lang=event.data?.text();
+  const [title,body]=({
+    en:['Reminder','You have a scheduled event.'],
+    kz:['Еске салу','Жоспарланған іс-шараңыз бар.'],
+    ru:['Напоминание','У вас запланировано событие.']
+  })[lang]||['Напоминание','У вас запланировано событие.'];
+  event.waitUntil(self.registration.showNotification(title,{body,tag:'scheduled-event'}));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const tabs=await clients.matchAll({type:'window'});
+    if(tabs.length)return tabs[0].focus();
+    return clients.openWindow(self.registration.scope);
+  })());
 });
