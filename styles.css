@@ -1608,3 +1608,7 @@ header .header-title { letter-spacing: .4px; }
 #release-cover{display:block;width:min(100%,32vh);margin:0 auto 16px;border-radius:18px;aspect-ratio:1}
 #release-push{margin-bottom:12px}
 #release-push[hidden]{display:none}
+
+.feedback-stars span{pointer-events:none}
+.feedback-stars input{z-index:1}
+.feedback-panel :is(input,button,textarea){scroll-margin-block:100px}
