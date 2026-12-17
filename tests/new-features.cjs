@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const groups=JSON.parse(fs.readFileSync(path.join(__dirname,'..','groups.json'),'utf8'));
 (async()=>{
+await import('./push.mjs');
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
 let page;
 try{
