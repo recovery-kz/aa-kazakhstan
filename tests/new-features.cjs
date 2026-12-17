@@ -20,6 +20,28 @@ await page.locator('#app-splash').waitFor({state:'detached'}).catch(()=>{});
 const dismiss=async()=>{for(const s of ['#whats-new-close','#install-close','#coachmark-close'])if(await page.locator(s).isVisible())await page.locator(s).click();};
 await page.waitForTimeout(1500);await dismiss();
 
+await page.locator('#btn-p').click();
+await page.locator('#btn-settings-head').click();
+await page.locator('.feedback-stars input').nth(3).check();
+assert.equal(await page.locator('.feedback-stars .chosen').count(),4);
+await page.locator('#feedback-text').fill('Тест & ☀');
+const draft=await page.evaluate(()=>{
+    const previous=window.open;
+    let result;
+    try{
+        window.open=url=>{result=url};
+        document.querySelector('#feedback-send').click();
+    }finally{window.open=previous}
+    return result;
+});
+assert.equal(new URL(draft).pathname,'/77051871335');
+assert.equal(new URL(draft).host,'wa.me');
+assert(new URL(draft).searchParams.get('text').includes('4/5'));
+assert(new URL(draft).searchParams.get('text').endsWith('Тест & ☀'));
+await page.locator('#feedback-reset').click();
+assert.equal(await page.locator('.feedback-stars .chosen').count(),0);
+await page.locator('#btn-settings-head').click();
+await page.locator('#btn-c').click();
 const options=page.locator('.push-choices input[type=checkbox]');
 assert.equal(await options.count(),7);
 assert.equal(await options.nth(2).isChecked(),false);
@@ -31,6 +53,7 @@ await page.locator('#btn-n').click();
 const release=page.locator('.news-card').first();
 await release.locator('.release-guide').waitFor();
 assert((await release.locator('.news-title').innerText()).includes('4.0'));
+assert.equal(await page.locator('#btn-n.unread-post').count(),0);
 assert.equal(await release.locator('details').count(),9);
 await release.locator('summary').first().click();
 await release.locator('[data-release-open="0"]').click();

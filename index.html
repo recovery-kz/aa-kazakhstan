@@ -22,7 +22,7 @@
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="assets/app-icon-192.png">
 
-    <link rel="stylesheet" href="styles.css?v=40">
+    <link rel="stylesheet" href="styles.css?v=40b">
     <link rel="stylesheet" href="awards.css?v=31">
     <link rel="stylesheet" href="holiday.css?v=1">
 <script>
@@ -284,6 +284,16 @@
                 <div class="share-app-tools">
                     <button class="backup-btn" id="show-app-qr" type="button">Показать QR-код приложения</button>
                 </div>
+                <section class="feedback-panel" aria-labelledby="feedback-heading">
+                    <h3 id="feedback-heading">Обратная связь</h3>
+                    <fieldset><legend id="feedback-question">Нравится ли вам приложение?</legend>
+                    <div class="feedback-stars"><label><input type="radio" name="feedback-rating" value="1" aria-label="1/5"><span aria-hidden="true">★</span></label><label><input type="radio" name="feedback-rating" value="2" aria-label="2/5"><span aria-hidden="true">★</span></label><label><input type="radio" name="feedback-rating" value="3" aria-label="3/5"><span aria-hidden="true">★</span></label><label><input type="radio" name="feedback-rating" value="4" aria-label="4/5"><span aria-hidden="true">★</span></label><label><input type="radio" name="feedback-rating" value="5" aria-label="5/5"><span aria-hidden="true">★</span></label></div></fieldset>
+                    <button type="button" id="feedback-reset" hidden></button>
+                    <label for="feedback-text" id="feedback-label"></label>
+                    <textarea id="feedback-text" maxlength="600" rows="3" autocomplete="off"></textarea>
+                    <p id="feedback-note" class="privacy-note"></p>
+                    <button type="button" id="feedback-send" class="feature-primary" aria-describedby="feedback-note">Написать разработчику</button>
+                </section>
                 <div class="settings-version"><span id="settings-version-label">Версия приложения</span>: <strong id="settings-version-value">4.0</strong><br><span id="settings-update-label">Обновление применяется автоматически при запуске</span></div>
             </div>
         </div>
@@ -347,10 +357,12 @@
 
 <div class="feature-modal" id="whats-new-modal" aria-hidden="true">
     <div class="feature-sheet" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
-        <div class="feature-kicker">Версия 3.0</div>
+        <img id="release-cover" alt="" data-src="news/2026-12-17-aa-4-0/cover.png">
+        <div class="feature-kicker">Версия 4.0</div>
         <h2 class="feature-title" id="whats-new-title">Что нового</h2>
         <ul class="feature-list" id="whats-new-list"></ul>
         <button class="feature-secondary" type="button" id="release-details">Все изменения в 4.0</button>
+        <button class="feature-secondary" id="release-push" type="button">Настроить уведомления</button>
         <button class="feature-primary" id="whats-new-close" type="button">Понятно</button>
     </div>
 </div>
@@ -497,7 +509,7 @@
 <script src="features-text.js?v=3.1"></script>
 <script src="awards.js?v=royal2" defer></script>
 <script src="background.js?v=push31" defer></script>
-<script src="app.js?v=40" defer></script>
+<script src="app.js?v=40b" defer></script>
 <script src="holiday.js?v=1" defer></script>
 <script>
     (() => {

@@ -896,6 +896,20 @@
     }
 
     function renderWhatsNewContent() {
+        const cover=document.getElementById('release-cover');
+        cover.onerror=()=>{cover.style.display='none'};
+        if(!cover.hasAttribute('src'))cover.src=cover.dataset.src;
+        const push=document.getElementById('release-push');
+        push.textContent=feedbackCopy[curLang][9];
+        push.onclick=()=>{
+            localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');
+            closeFeatureModal('whats-new-modal',true);
+            goTo('profile',null,true);
+            history.replaceState({aaApp:true,tab:'profile',overlay:null},'',location.href);
+            const settings=document.getElementById('btn-settings-head');
+            if(settings.getAttribute('aria-expanded')!=='true')settings.click();
+            requestAnimationFrame(()=>document.getElementById('push-box').scrollIntoView({block:'center'}));
+        };
         const t = featureText();
         document.querySelector('#whats-new-modal .feature-kicker').textContent = `${curLang === 'en' ? 'Version' : curLang === 'kz' ? 'Нұсқа' : 'Версия'} ${APP_VERSION}`;
         document.getElementById('whats-new-title').textContent = t.whatsNew;
@@ -1354,6 +1368,7 @@
 
         const targetSection = document.getElementById(`tab-${tab}`);
         targetSection.classList.add('active');
+        if(tab==='news')updateNewsDot(currentNewsData);
 
         if (direction === 'left') targetSection.classList.add('swipe-from-right');
         if (direction === 'right') targetSection.classList.add('swipe-from-left');
@@ -2018,6 +2033,7 @@ function closeFirstTimeInfo(fromHistory = false) {
         }
 
         currentNewsData = posts;
+        updateNewsDot(posts);
 
         container.innerHTML = posts.map((rawPost, postIndex) => {
             const post = localizedNews(rawPost);
@@ -3047,7 +3063,50 @@ function closeFirstTimeInfo(fromHistory = false) {
         Background.update(curLang,slots,Number(settings.before||60),Awards.timeline(getSavedSoberDate(),firstTime()));
     }
 
+    const feedbackCopy={
+        ru:['Обратная связь','Нравится ли вам приложение?','Комментарий (по желанию)','Что вам нравится? Что можно улучшить?','Откроется черновик в WhatsApp. Если вы отправите сообщение, разработчик увидит ваш номер телефона.','Написать разработчику','Сбросить оценку','Здравствуйте! Хочу оставить отзыв о приложении','Моя оценка','Настроить уведомления','Есть непрочитанная новость'],
+        kz:['Кері байланыс','Қолданба сізге ұнай ма?','Пікір (міндетті емес)','Сізге не ұнайды? Нені жақсартуға болады?','WhatsApp-та хабарлама жобасы ашылады. Оны жіберсеңіз, әзірлеуші телефон нөміріңізді көреді.','Әзірлеушіге жазу','Бағаны алып тастау','Сәлеметсіз бе! Қолданба туралы пікір қалдырғым келеді','Менің бағам','Хабарландыруларды баптау','Оқылмаған жаңалық бар'],
+        en:['Feedback','Do you like the app?','Comment (optional)','What do you like? What could we improve?','A draft opens in WhatsApp. If you send it, the developer will see your phone number.','Message the developer','Clear rating','Hello! I have feedback on the app','My rating','Set up notifications','Unread news']
+    };
+    function feedbackLabels(){
+        const t=feedbackCopy[curLang];
+        ['heading','question','label',null,'note','send','reset'].forEach((key,i)=>{
+            if(key)document.getElementById('feedback-'+key).textContent=t[i];
+        });
+        document.getElementById('feedback-text').placeholder=t[3];
+        document.getElementById('btn-n').title=document.getElementById('btn-n').classList.contains('unread-post')?t[10]:'';
+    }
+    function setupFeedback(){
+        const panel=document.querySelector('.feedback-panel');
+        const stars=[...panel.querySelectorAll('input')];
+        const reset=document.getElementById('feedback-reset');
+        const rating=()=>Number(stars.find(input=>input.checked)?.value||0);
+        function paint(){
+            const value=rating();
+            stars.forEach(input=>input.closest('label').classList.toggle('chosen',Number(input.value)<=value));
+            reset.hidden=!value;
+        }
+        stars.forEach(input=>input.addEventListener('change',paint));
+        reset.onclick=()=>{stars.forEach(input=>input.checked=false);paint();stars[0].focus()};
+        paint();
+        document.getElementById('feedback-send').onclick=()=>{
+            const t=feedbackCopy[curLang],value=rating();
+            const comment=document.getElementById('feedback-text').value.trim();
+            const message=[t[7]+' '+APP_VERSION+'.',value?t[8]+' — '+value+'/5':'',comment].filter(Boolean).join('\n\n');
+            window.open('https://wa.me/77051871335?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+        };
+    }
+    function updateNewsDot(posts){
+        if(!Array.isArray(posts)||!posts.length)return;
+        const id=getNewsIdentity(posts[0]),key='aa_news_opened_id';
+        if(getActiveTab()==='news')localStorage.setItem(key,id);
+        const unread=localStorage.getItem(key)!==id;
+        const button=document.getElementById('btn-n');
+        button.classList.toggle('unread-post',unread);
+        button.title=unread?feedbackCopy[curLang][10]:'';
+    }
     function applyFeatureTexts() {
+        feedbackLabels();
         const awardsButton=document.getElementById('awards-open');
         awardsButton.textContent=Awards.labels[curLang][0];
         awardsButton.onclick=shareAnniversary;
@@ -3067,6 +3126,7 @@ function closeFirstTimeInfo(fromHistory = false) {
     }
 
     function initNewFeatures() {
+        setupFeedback();
         document.getElementById('open-newcomer')?.addEventListener('click', openNewcomer);
         document.getElementById('open-relatives')?.addEventListener('click', openRelatives);
         ['newcomer', 'relatives', 'pin'].forEach(name => document.getElementById(`${name}-close`)?.addEventListener('click', () => { if (name === 'pin') pinFlow = null; closeFeatureModal(`${name}-modal`); }));
