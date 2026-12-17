@@ -18,7 +18,9 @@ await page.addInitScript(()=>localStorage.setItem('aa_coachmarks_v2',JSON.string
 await page.goto(process.env.APP_URL||'http://127.0.0.1:8080');
 await page.locator('#app-splash').waitFor({state:'detached'}).catch(()=>{});
 const dismiss=async()=>{for(const s of ['#whats-new-close','#install-close','#coachmark-close'])if(await page.locator(s).isVisible())await page.locator(s).click();};
-await page.waitForTimeout(1500);await dismiss();
+await page.waitForTimeout(1500);
+assert.equal(await page.locator('#release-push').innerText(),'Разрешить уведомления');
+await dismiss();
 
 await page.locator('#btn-p').click();
 await page.locator('#btn-settings-head').click();
@@ -49,7 +51,7 @@ await options.nth(2).evaluate(el=>el.click());
 assert.equal(await page.locator('.push-choices input[type=time]').nth(1).isDisabled(),false);
 await options.nth(2).evaluate(el=>el.click());
 assert.equal(await page.locator('#settings-version-value').textContent(),'4.0');
-await page.locator('#btn-n').click();
+await page.locator('#btn-n.unread-post').click();
 const release=page.locator('.news-card').first();
 await release.locator('.release-guide').waitFor();
 assert((await release.locator('.news-title').innerText()).includes('4.0'));

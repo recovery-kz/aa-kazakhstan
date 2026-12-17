@@ -91,5 +91,17 @@ try{
     assert.deepEqual(queued(),[]);
     await req('remove',{subscription});
     assert.equal(db.prepare('SELECT count(*) AS n FROM topics').get().n,0);
+    await save(choices);
+    db.exec(`UPDATE feeds SET value='4.0' WHERE name='version';
+        UPDATE feeds SET value='["2026-12-17-aa-4-0"]' WHERE name='news';
+        INSERT INTO topics(id,kind,url,minute) VALUES ('b','news','https://fcm.googleapis.com/fcm/send/b',0),('c','event','https://fcm.googleapis.com/fcm/send/c',0),('d','version','https://fcm.googleapis.com/fcm/send/d',0)`);
+    const broadcasts=new Set(),clock=Date.now;
+    Date.now=()=>Date.parse('2026-12-17T11:30Z');
+    db.exec("UPDATE delivery SET stamp="+Date.now()+" WHERE id='poll'");
+    globalThis.fetch=async r=>{assert(!broadcasts.has(r.url));broadcasts.add(r.url);return new Response(null,{status:201})};
+    try{await worker.scheduled({},env);await worker.scheduled({},env)}finally{Date.now=clock}
+    assert.equal(broadcasts.size,3);
+    assert.equal(db.prepare('SELECT count(*) n FROM release40 WHERE state=201').get().n,3);
+    assert(!broadcasts.has('https://fcm.googleapis.com/fcm/send/c'));
 }finally{globalThis.fetch=original;db.close()}
 console.log('Web Push: subscription, clock, mocked delivery and removal OK');

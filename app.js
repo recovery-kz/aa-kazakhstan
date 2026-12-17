@@ -62,7 +62,7 @@
         "Choose background reminder times and enable app update notifications in Settings."
     ]
 };
-    const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_'+APP_VERSION;
+    const WHATS_NEW_STORAGE_KEY = 'aa_whats_new_'+APP_VERSION+'_broadcast';
     const COACHMARK_STORAGE_KEY = 'aa_coachmarks_v2';
     let groupFilterMode = 'all';
     let newFeaturesReady = false;
@@ -900,15 +900,24 @@
         cover.onerror=()=>{cover.style.display='none'};
         if(!cover.hasAttribute('src'))cover.src=cover.dataset.src;
         const push=document.getElementById('release-push');
-        push.textContent=feedbackCopy[curLang][9];
-        push.onclick=()=>{
-            localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');
-            closeFeatureModal('whats-new-modal',true);
-            goTo('profile',null,true);
-            history.replaceState({aaApp:true,tab:'profile',overlay:null},'',location.href);
-            const settings=document.getElementById('btn-settings-head');
-            if(settings.getAttribute('aria-expanded')!=='true')settings.click();
-            requestAnimationFrame(()=>document.getElementById('push-box').scrollIntoView({block:'center'}));
+        const copy={
+            ru:['Разрешить уведомления','Получать новости и сообщения о новых версиях','Уведомления включены','Не удалось включить. Проверьте разрешения в браузере и настройки телефона.'],
+            kz:['Хабарландыруларға рұқсат беру','Жаңалықтар мен жаңа нұсқалар туралы хабар алу','Хабарландырулар қосылды','Қосу мүмкін болмады. Браузер мен телефон баптауларын тексеріңіз.'],
+            en:['Allow notifications','Get news and app updates','Notifications enabled','Could not enable notifications. Check browser and phone permissions.']
+        }[curLang];
+        const note=document.getElementById('release-status');
+        push.hidden=Background.subscribed();
+        note.textContent=push.hidden?'':copy[1];
+        push.textContent=copy[0];
+        push.onclick=async()=>{
+            push.disabled=true;
+            note.textContent='…';
+            try{
+                push.hidden=!!(await Background.allowNews());
+            }finally{
+                push.disabled=false;
+                note.textContent=push.hidden?copy[2]:copy[3];
+            }
         };
         const t = featureText();
         document.querySelector('#whats-new-modal .feature-kicker').textContent = `${curLang === 'en' ? 'Version' : curLang === 'kz' ? 'Нұсқа' : 'Версия'} ${APP_VERSION}`;
@@ -921,7 +930,7 @@
     function showWhatsNew() {
         if (localStorage.getItem(WHATS_NEW_STORAGE_KEY) === '1') return false;
         renderWhatsNewContent();
-        openFeatureModal('whats-new-modal');
+        openFeatureModal('whats-new-modal');localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');
         return true;
     }
 
@@ -2464,7 +2473,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             firstRunModal.setAttribute('aria-hidden', 'true');
         }
         document.body.classList.remove('first-run-open');
-        if (IS_FIRST_LAUNCH) localStorage.setItem(WHATS_NEW_STORAGE_KEY, '1');
+        if (Background.subscribed()) localStorage.setItem(WHATS_NEW_STORAGE_KEY, '1');
         setTimeout(() => {
             runInternalNotificationChecks();
             // На первом запуске не встречаем человека пачкой «непрочитанных».
@@ -2478,7 +2487,7 @@ function closeFirstTimeInfo(fromHistory = false) {
             syncBackground();
             renderNearestFavorite();if(document.getElementById('tab-groups').classList.contains('active'))renderGroups();},60000);
         function openReminder(kind){
-            if(kind==='version'){renderWhatsNewContent();openFeatureModal('whats-new-modal');return true}
+            if(kind==='version'){renderWhatsNewContent();openFeatureModal('whats-new-modal');localStorage.setItem(WHATS_NEW_STORAGE_KEY,'1');return true}
             if(kind==='news'||kind==='event'){goTo('news');loadNews();return true}
             if(kind==='morning'||kind==='evening'||kind==='award'){
                 goTo(kind==='morning'?'counter':'profile');
