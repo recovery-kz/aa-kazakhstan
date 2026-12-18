@@ -376,16 +376,16 @@
     "shareId": "g013",
     "c": "Алматы",
     "n": "АА «QAZAN»",
-    "a": "Адрес и маршрут — по ссылке 2ГИС",
+    "a": "ул. Пожарского, 1, Grand Aiser Hotel, 2-й этаж, кабинет «Дофамин»",
     "t": "Пн, Ср, Пт (откр): 19:00-20:30",
     "p": [
-      "+7 707 909 02 25"
+      "+7 701 792 00 00"
     ],
     "o": true,
-    "map": "https://2gis.kz/almaty/geo/70000001081260206/76.926946,43.236667",
-    "note": "Все собрания открытые. Точный адрес уточняется; местоположение указано на карте 2ГИС.",
-    "note_kz": "Барлық жиналыстар ашық. Нақты мекенжай нақтылануда; орын 2ГИС картасында көрсетілген.",
-    "note_en": "All meetings are open. The street address has not been confirmed; the location is provided via 2GIS.",
+    "map": "https://2gis.kz/almaty/search/%D0%9F%D0%BE%D0%B6%D0%B0%D1%80%D1%81%D0%BA%D0%BE%D0%B3%D0%BE%2C%201",
+    "note": "Все собрания открытые.",
+    "note_kz": "Барлық жиналыстар ашық.",
+    "note_en": "All meetings are open.",
     "sc": [
       {
         "d": 1,
@@ -406,7 +406,9 @@
     "ll": [
       43.236667,
       76.926946
-    ]
+    ],
+    "a_kz": "Пожарский көшесі, 1, Grand Aiser Hotel, 2-қабат, «Дофамин» кабинеті",
+    "a_en": "1 Pozharskogo St., Grand Aiser Hotel, 2nd floor, room “Дофамин”"
   },
   {
     "shareId": "g014",
